@@ -75,7 +75,10 @@
     "options_add": "Add",
     "active_table": "Active table",
     "exit": "Exit",
-    "ticket_loaded": "Ticket loaded — {{count}} item(s), ${{total}}"
+    "ticket_loaded": "Ticket loaded — {{count}} item(s), ${{total}}",
+    "ticket_saving": "Saving to table…",
+    "ticket_saved": "Saved to table · sent to kitchen",
+    "ticket_error": "Couldn't save — will retry on next change or exit"
   },
   "checkout": {
     "title": "Charge",
@@ -200,7 +203,9 @@
     "no_orders": "No orders",
     "start": "Start",
     "ready_btn": "Ready",
-    "deliver": "Deliver"
+    "deliver": "Deliver",
+    "table_round": "Round {{round}}",
+    "waiter": "Waiter"
   },
   "customer_display": {
     "welcome_default": "Welcome",

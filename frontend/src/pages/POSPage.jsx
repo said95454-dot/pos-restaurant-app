@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { productsApi, ordersApi, businessApi, tablesApi } from '@/utils/api';
@@ -17,6 +17,19 @@ import { enqueueOrder } from '@/utils/offlineQueue';
 import { onRealtime, sendRealtime } from '@/utils/useRealtime';
 
 const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+const TicketSaveStatus = ({ state }) => {
+  const { t } = useTranslation();
+  if (state === 'idle') return null;
+  const cls = state === 'error' ? 'text-destructive' : state === 'saving' ? 'text-foreground/50' : 'text-success';
+  return (
+    <p className={`mt-1 text-[11px] font-semibold flex items-center gap-1 ${cls}`} data-testid="pos-ticket-save-status" data-state={state}>
+      {state === 'saving' && <Loader2 className="h-3 w-3 animate-spin" />}
+      {state === 'saved' && <Check className="h-3 w-3" />}
+      {t(`pos.ticket_${state}`)}
+    </p>
+  );
+};
 
 const POSPage = () => {
   return (
@@ -53,6 +66,28 @@ const POSContent = () => {
   const [tipMode, setTipMode] = useState('percent'); // 'percent' | 'custom'
   const [tipPercent, setTipPercent] = useState(0);
   const [tipCustom, setTipCustom] = useState('');
+  const [ticketSave, setTicketSave] = useState('idle'); // idle | saving | saved | error
+  const pendingTicketRef = useRef(null);
+
+  // Push the latest table cart to the backend right away (also sends new items to the kitchen)
+  const flushTicket = useCallback(() => {
+    const pending = pendingTicketRef.current;
+    if (!pending) return Promise.resolve();
+    pendingTicketRef.current = null;
+    return tablesApi.updateTicket(pending.tableId, pending.payload)
+      .then(() => setTicketSave(s => (pendingTicketRef.current ? s : 'saved')))
+      .catch(() => {
+        if (!pendingTicketRef.current) pendingTicketRef.current = pending;
+        setTicketSave('error');
+      });
+  }, []);
+
+  // Never lose a table ticket: flush when leaving the POS or when the iPad goes to background
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flushTicket(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => { document.removeEventListener('visibilitychange', onHide); flushTicket(); };
+  }, [flushTicket]);
 
   const loadProducts = async () => {
     try {
@@ -90,7 +125,11 @@ const POSContent = () => {
             subtotal: it.subtotal,
           }));
           setCart(hydrated);
+          setTicketSave('saved');
           toast.info(t('pos.ticket_loaded', { count: ticket.item_count, total: Number(ticket.subtotal || 0).toFixed(2) }), { id: `hydrate-${tbl.id}` });
+        } else {
+          setCart([]);
+          setTicketSave('idle');
         }
       }
     }).catch(() => {});
@@ -164,9 +203,15 @@ const POSContent = () => {
       sendRealtime({ type: 'cart.update', data: preview });
     }, 120) : null;
 
-    // Also persist the ticket on the table so /tables shows a live preview
-    const tableTimer = activeTable?.id ? setTimeout(() => {
-      tablesApi.updateTicket(activeTable.id, {
+    return () => { if (cartTimer) clearTimeout(cartTimer); };
+  }, [cart, subtotal, tip, total, customer, paymentMethod, amountReceived, cashier, showCheckout, activeTable]);
+
+  // Persist the open table ticket (eat first, pay later) — debounced, flushed on exit
+  useEffect(() => {
+    if (!activeTable?.id) return;
+    pendingTicketRef.current = {
+      tableId: activeTable.id,
+      payload: {
         items: cart.map(it => ({
           product_id: it.product.id,
           product_name: it.product.name,
@@ -178,11 +223,12 @@ const POSContent = () => {
         })),
         subtotal,
         item_count: cart.reduce((s, it) => s + it.quantity, 0),
-      }).catch(() => {});
-    }, 400) : null;
-
-    return () => { if (cartTimer) clearTimeout(cartTimer); if (tableTimer) clearTimeout(tableTimer); };
-  }, [cart, subtotal, tip, total, customer, paymentMethod, amountReceived, cashier, showCheckout, activeTable]);
+      },
+    };
+    setTicketSave('saving');
+    const timer = setTimeout(flushTicket, 400);
+    return () => clearTimeout(timer);
+  }, [cart, subtotal, activeTable?.id, flushTicket]);
 
   // When entering table mode mid-session, clear whatever the customer display is showing
   useEffect(() => {
@@ -229,6 +275,7 @@ const POSContent = () => {
       if ((parseFloat(amountReceived) || 0) < total) { toast.error(t('checkout.amount_received')); return; }
     }
     setSubmitting(true);
+    if (activeTable?.id) await flushTicket();
     const orderPayload = {
       customer_name: customer.trim(),
       items: cart.map(it => ({
@@ -363,10 +410,11 @@ const POSContent = () => {
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-amber">{t('pos.active_table')}</p>
                   <p className="font-heading text-lg font-black text-foreground leading-none">{t('tables.table')} {activeTable.number} · {activeTable.capacity} {t('tables.people')}{activeTable.waiter_name ? ` · ${t('tables.waiter')}: ${activeTable.waiter_name}` : ''}</p>
+                  <TicketSaveStatus state={ticketSave} />
                 </div>
               </div>
               <button
-                onClick={() => { setActiveTable(null); navigate('/tables'); }}
+                onClick={async () => { await flushTicket(); setActiveTable(null); navigate('/tables'); }}
                 className="h-9 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-foreground/70 flex items-center gap-1"
                 data-testid="pos-leave-table-button"
                 title="Volver a la Sala (mantiene el ticket guardado en la mesa)"

@@ -75,7 +75,10 @@
     "options_add": "Agregar",
     "active_table": "Mesa activa",
     "exit": "Salir",
-    "ticket_loaded": "Ticket cargado — {{count}} artículo(s), ${{total}}"
+    "ticket_loaded": "Ticket cargado — {{count}} artículo(s), ${{total}}",
+    "ticket_saving": "Guardando en la mesa…",
+    "ticket_saved": "Guardado en la mesa · enviado a cocina",
+    "ticket_error": "No se pudo guardar — se reintentará al agregar o salir"
   },
   "checkout": {
     "title": "Cobrar",
@@ -200,7 +203,9 @@
     "no_orders": "Sin órdenes",
     "start": "Iniciar",
     "ready_btn": "Lista",
-    "deliver": "Entregar"
+    "deliver": "Entregar",
+    "table_round": "Ronda {{round}}",
+    "waiter": "Mesero"
   },
   "customer_display": {
     "welcome_default": "Bienvenido",

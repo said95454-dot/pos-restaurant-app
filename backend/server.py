@@ -299,7 +299,7 @@ class TableTicketItem(BaseModel):
     product_price: Optional[float] = None
     quantity: int
     subtotal: float
-    selected_options: List[dict] = []
+    selected_options: List[Any] = []
     image: Optional[str] = None
 
 class TableTicketPayload(BaseModel):
@@ -677,12 +677,20 @@ async def create_order(order: OrderCreate, restaurant: dict = Depends(get_curren
     # Fallback: legacy clients (offline-queued before tips feature) may omit subtotal — derive it
     if order_data.get("subtotal") in (None, 0, 0.0):
         order_data["subtotal"] = float(order_data.get("total", 0)) - float(order_data.get("tip", 0) or 0)
+    table = None
+    if order_data.get("table_id"):
+        table = await db.tables.find_one({"id": order_data["table_id"], "restaurant_id": restaurant_id}, {"_id": 0})
+        if not table:
+            raise HTTPException(status_code=400, detail="La mesa asociada a la orden no existe")
+        # Table items reach the kitchen as rounds; the paid order itself shouldn't show on the KDS again
+        await sync_kitchen_for_table(restaurant_id, table, order_data["items"])
+        order_data["kds_status"] = "completed"
     new_order = Order(**order_data)
     order_dict = new_order.dict()
     order_dict["restaurant_id"] = restaurant_id
     await db.orders.insert_one(order_dict)
     # If the order is bound to a table, mark it as billed and store current_order_id
-    if new_order.table_id:
+    if table:
         upd = await db.tables.update_one(
             {"id": new_order.table_id, "restaurant_id": restaurant_id},
             {"$set": {"status": "billed", "current_order_id": new_order.id}},
@@ -702,6 +710,7 @@ async def create_order(order: OrderCreate, restaurant: dict = Depends(get_curren
         "amount_received": new_order.amount_received,
         "change": new_order.change,
         "cashier_name": new_order.cashier_name,
+        "kds_status": new_order.kds_status,
         "items_count": len(new_order.items),
         "created_at": new_order.created_at.isoformat() if hasattr(new_order.created_at, 'isoformat') else str(new_order.created_at),
     })
@@ -724,29 +733,24 @@ async def kds_board(restaurant: dict = Depends(get_current_restaurant)):
     """Returns all orders for today that are not yet completed, oldest first."""
     restaurant_id = restaurant["id"]
     date_str = datetime.utcnow().strftime("%Y-%m-%d")
-    orders = await db.orders.find(
-        {
-            "restaurant_id": restaurant_id,
-            "date": date_str,
-            "kds_status": {"$ne": "completed"},
-        },
-        {"_id": 0},
-    ).sort("created_at", 1).to_list(500)
+    query = {"restaurant_id": restaurant_id, "date": date_str, "kds_status": {"$ne": "completed"}}
+    orders = await db.orders.find(query, {"_id": 0}).to_list(500)
+    rounds = await db.kitchen_tickets.find(query, {"_id": 0}).to_list(500)
     # Backfill missing kds_status for legacy rows
     for o in orders:
         if not o.get("kds_status"):
             o["kds_status"] = "new"
-    return orders
+    return sorted(orders + rounds, key=lambda o: str(o.get("created_at")))
 
 @api_router.put("/orders/{order_id}/kds-status")
 async def update_kds_status(order_id: str, update: KDSStatusUpdate, restaurant: dict = Depends(get_current_restaurant)):
     if update.kds_status not in ("new", "preparing", "ready", "completed"):
         raise HTTPException(status_code=400, detail="Estado inválido")
     restaurant_id = restaurant["id"]
-    result = await db.orders.update_one(
-        {"id": order_id, "restaurant_id": restaurant_id},
-        {"$set": {"kds_status": update.kds_status, "kds_updated_at": datetime.utcnow()}},
-    )
+    change = {"$set": {"kds_status": update.kds_status, "kds_updated_at": datetime.utcnow()}}
+    result = await db.orders.update_one({"id": order_id, "restaurant_id": restaurant_id}, change)
+    if result.matched_count == 0:
+        result = await db.kitchen_tickets.update_one({"id": order_id, "restaurant_id": restaurant_id}, change)
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Orden no encontrada")
     await emit(restaurant_id, "order.kds_status", {"id": order_id, "kds_status": update.kds_status})
@@ -1131,6 +1135,8 @@ async def open_table(table_id: str, payload: TableOpenPayload, restaurant: dict 
             "waiter_name": payload.waiter_name,
             "opened_at": datetime.utcnow(),
             "reserved_for": None,
+            "open_ticket": None,
+            **KITCHEN_RESET,
         }}
     )
     await emit(restaurant_id, "table.opened", {"id": table_id, "waiter_name": payload.waiter_name})
@@ -1154,6 +1160,7 @@ async def close_table(table_id: str, restaurant: dict = Depends(get_current_rest
             "opened_at": None,
             "reserved_for": None,
             "open_ticket": None,
+            **KITCHEN_RESET,
         }}
     )
     await emit(restaurant_id, "table.closed", {"id": table_id})
@@ -1216,7 +1223,95 @@ async def update_table_ticket(table_id: str, payload: TableTicketPayload, restau
         {"$set": {"open_ticket": ticket}}
     )
     await emit(restaurant_id, "table.ticket_updated", {"id": table_id, "item_count": ticket["item_count"], "subtotal": ticket["subtotal"]})
+    await sync_kitchen_for_table(restaurant_id, table, ticket["items"])
     return {"message": "Ticket actualizado"}
+
+
+# ========= Kitchen rounds for open tables (eat first, pay later) =========
+KITCHEN_RESET = {"kitchen_sent": {}, "kitchen_round_id": None, "kitchen_round_count": 0}
+
+def _kitchen_key(it: dict) -> str:
+    names = sorted(str(o.get("name") if isinstance(o, dict) else o) for o in (it.get("selected_options") or []))
+    return f"{it.get('product_id') or it.get('product_name')}|{'|'.join(names)}"
+
+async def sync_kitchen_for_table(restaurant_id: str, table: dict, items: list):
+    """Sends unsent table items to the kitchen, merging into the latest round while it's still 'new'."""
+    sent = dict(table.get("kitchen_sent") or {})
+    desired, meta = {}, {}
+    for it in items:
+        k = _kitchen_key(it)
+        desired[k] = desired.get(k, 0) + int(it.get("quantity") or 0)
+        meta[k] = it
+    round_doc = None
+    if table.get("kitchen_round_id"):
+        round_doc = await db.kitchen_tickets.find_one(
+            {"id": table["kitchen_round_id"], "restaurant_id": restaurant_id, "kds_status": "new"}, {"_id": 0}
+        )
+    round_items = {_kitchen_key(i): i for i in (round_doc or {}).get("items", [])}
+    changed = False
+    for k in set(desired) | set(sent):
+        delta = desired.get(k, 0) - sent.get(k, 0)
+        if delta > 0:
+            if k in round_items:
+                round_items[k]["quantity"] += delta
+            else:
+                src = meta[k]
+                round_items[k] = {
+                    "product_id": src.get("product_id"),
+                    "product_name": src.get("product_name"),
+                    "product_price": src.get("product_price"),
+                    "quantity": delta,
+                    "selected_options": src.get("selected_options") or [],
+                }
+            sent[k] = sent.get(k, 0) + delta
+            changed = True
+        elif delta < 0 and k in round_items:
+            dec = min(-delta, round_items[k]["quantity"])
+            round_items[k]["quantity"] -= dec
+            sent[k] -= dec
+            if round_items[k]["quantity"] <= 0:
+                del round_items[k]
+            changed = True
+    if not changed:
+        return
+    sent = {k: v for k, v in sent.items() if v > 0}
+    items_list = list(round_items.values())
+    round_id = table.get("kitchen_round_id")
+    round_count = table.get("kitchen_round_count") or 0
+    created = False
+    if round_doc:
+        if items_list:
+            await db.kitchen_tickets.update_one({"id": round_doc["id"]}, {"$set": {"items": items_list}})
+        else:
+            await db.kitchen_tickets.delete_one({"id": round_doc["id"]})
+            round_id = None
+    elif items_list:
+        round_count += 1
+        now = datetime.utcnow()
+        round_id = str(uuid.uuid4())
+        await db.kitchen_tickets.insert_one({
+            "id": round_id,
+            "restaurant_id": restaurant_id,
+            "table_id": table["id"],
+            "table_number": table.get("number"),
+            "customer_name": f"Mesa {table.get('number')}",
+            "waiter_name": table.get("waiter_name"),
+            "round": round_count,
+            "items": items_list,
+            "kds_status": "new",
+            "source": "table",
+            "created_at": now,
+            "date": now.strftime("%Y-%m-%d"),
+        })
+        created = True
+    await db.tables.update_one(
+        {"id": table["id"], "restaurant_id": restaurant_id},
+        {"$set": {"kitchen_sent": sent, "kitchen_round_id": round_id, "kitchen_round_count": round_count}},
+    )
+    table.update({"kitchen_sent": sent, "kitchen_round_id": round_id, "kitchen_round_count": round_count})
+    await emit(restaurant_id, "kitchen.updated", {
+        "id": round_id, "table_number": table.get("number"), "created": created, "round": round_count,
+    })
 
 
 # Include the router in the main app

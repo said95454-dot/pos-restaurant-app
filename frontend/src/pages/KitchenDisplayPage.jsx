@@ -112,6 +112,11 @@ const OrderCard = ({ order, onAdvance, onRegress, index }) => {
           <div>
             <p className="font-mono font-black text-lg text-foreground leading-none">#{order.id.slice(0, 6).toUpperCase()}</p>
             <p className="text-[10px] font-bold uppercase tracking-widest text-foreground/40 mt-0.5">{order.customer_name || 'Sin nombre'}</p>
+            {order.source === 'table' && (
+              <span className="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber/15 text-amber border border-amber/30" data-testid={`kds-round-${order.id}`}>
+                {t('kds.table_round', { round: order.round })}
+              </span>
+            )}
           </div>
         </div>
         <div className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${isVeryStale ? 'bg-destructive/15 text-destructive border border-destructive/30' : isStale ? 'bg-amber/15 text-amber border border-amber/30' : 'bg-white/5 text-foreground/50 border border-white/10'}`}>
@@ -135,6 +140,9 @@ const OrderCard = ({ order, onAdvance, onRegress, index }) => {
         ))}
       </div>
 
+      {order.source === 'table' && order.waiter_name && (
+        <p className="text-[10px] text-foreground/40 mb-3">{t('kds.waiter')}: <span className="text-foreground/70 font-bold">{order.waiter_name}</span></p>
+      )}
       {order.cashier_name && (
         <p className="text-[10px] text-foreground/40 mb-3">Cobrado por <span className="text-foreground/70 font-bold">{order.cashier_name}</span></p>
       )}
@@ -233,14 +241,21 @@ const KitchenDisplayPage = () => {
     const offNew = onRealtime('order.created', (data) => {
       // Fetch fresh (data payload doesn't include full items)
       load();
-      if (soundOn && data?.id && !knownIdsRef.current.has(data.id)) {
+      if (soundOn && data?.id && data.kds_status !== 'completed' && !knownIdsRef.current.has(data.id)) {
         beep();
         toast.success(`#${(data.id || '').slice(0, 6).toUpperCase()} — ${data.customer_name || ''}`, { id: `kds-${data.id}` });
       }
     });
     const offStatus = onRealtime('order.kds_status', () => load());
-    return () => { offNew(); offStatus(); };
-  }, [load, soundOn]);
+    const offKitchen = onRealtime('kitchen.updated', (data) => {
+      load();
+      if (soundOn && data?.created) {
+        beep();
+        toast.success(`${t('tables.table')} ${data.table_number} · ${t('kds.table_round', { round: data.round })}`, { id: `kds-${data.id}` });
+      }
+    });
+    return () => { offNew(); offStatus(); offKitchen(); };
+  }, [load, soundOn, t]);
 
   const byStatus = useMemo(() => ({
     new: orders.filter(o => (o.kds_status || 'new') === 'new'),
