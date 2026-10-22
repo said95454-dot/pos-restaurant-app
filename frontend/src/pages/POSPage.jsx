@@ -68,18 +68,24 @@ const POSContent = () => {
   const [tipCustom, setTipCustom] = useState('');
   const [ticketSave, setTicketSave] = useState('idle'); // idle | saving | saved | error
   const pendingTicketRef = useRef(null);
+  const ticketChainRef = useRef(Promise.resolve());
+  const skipTicketSaveRef = useRef(false);
 
-  // Push the latest table cart to the backend right away (also sends new items to the kitchen)
+  // Push the latest table cart to the backend (serialized; also sends new items to the kitchen)
   const flushTicket = useCallback(() => {
-    const pending = pendingTicketRef.current;
-    if (!pending) return Promise.resolve();
-    pendingTicketRef.current = null;
-    return tablesApi.updateTicket(pending.tableId, pending.payload)
-      .then(() => setTicketSave(s => (pendingTicketRef.current ? s : 'saved')))
-      .catch(() => {
-        if (!pendingTicketRef.current) pendingTicketRef.current = pending;
-        setTicketSave('error');
-      });
+    ticketChainRef.current = ticketChainRef.current.then(() => {
+      const pending = pendingTicketRef.current;
+      if (!pending) return;
+      pendingTicketRef.current = null;
+      return tablesApi.updateTicket(pending.tableId, pending.payload)
+        .then(() => setTicketSave(s => (pendingTicketRef.current ? s : 'saved')))
+        .catch((e) => {
+          if (e.response?.status === 409) return;
+          if (!pendingTicketRef.current) pendingTicketRef.current = pending;
+          setTicketSave('error');
+        });
+    });
+    return ticketChainRef.current;
   }, []);
 
   // Never lose a table ticket: flush when leaving the POS or when the iPad goes to background
@@ -124,6 +130,7 @@ const POSContent = () => {
             selected_options: it.selected_options || [],
             subtotal: it.subtotal,
           }));
+          skipTicketSaveRef.current = true;
           setCart(hydrated);
           setTicketSave('saved');
           toast.info(t('pos.ticket_loaded', { count: ticket.item_count, total: Number(ticket.subtotal || 0).toFixed(2) }), { id: `hydrate-${tbl.id}` });
@@ -209,6 +216,7 @@ const POSContent = () => {
   // Persist the open table ticket (eat first, pay later) — debounced, flushed on exit
   useEffect(() => {
     if (!activeTable?.id) return;
+    if (skipTicketSaveRef.current) { skipTicketSaveRef.current = false; return; }
     pendingTicketRef.current = {
       tableId: activeTable.id,
       payload: {

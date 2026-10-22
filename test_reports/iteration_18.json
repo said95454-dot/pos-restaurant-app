@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 18 - eat first, pay later for tables. I tested the backend with a new pytest file (10 tests) and ran the earlier tables and KDS suites again (19 tests, all pass). I then ran 5 Playwright E2E runs on the public URL. The user's bug is FIXED. Saving a table ticket that has string options (hamburguesa with queso/cebolla, tacos with cilantro) returns 200 and the items persist. The status chip shows 'Saved to table · sent to kitchen' (data-state=saved). Exit -> the /tables card shows the live ticket with the right count and subtotal. Continue -> the cart is loaded back with the same items and options. Items kept adding up across 3 visits (2 -> 4 -> 5 lines, 6 items, $46). Clicking Exit less than 400ms after adding still saved the items. Leaving through the sidebar link to /orders also saved them. KDS: a 'MESA 977' card with a ROUND 1 badge. New items merged into round 1 while it was 'new'. After I clicked Start (preparing), a save from a second device made ROUND 2 appear live with only the new items, with no reload. Card checkout ($61.20) created an order with kds_status=completed and no new KDS card, freed the table and went back to /tables. Walk-in sale (/pos?walk=1) still reaches the KDS as 'new', and the /display page showed the cart live. Both WS events were received: table.ticket_updated and kitchen.updated. Two backend issues found: (1) a race condition when ticket saves overlap, which can send items to the kitchen twice; (2) PUT ticket is accepted on a FREE table and creates a ghost card on the KDS.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PUT /api/tables/{id}/ticket (sync_kitchen_for_table)", "issue": "Race condition: if two saves arrive at the same time, both read the same old table.kitchen_sent and both send the difference. The kitchen then gets a duplicate round (two 'Round 1' cards, items counted twice). Reproduced with 4 parallel identical PUTs: failed in 2 of about 9 runs (test_concurrent_saves_do_not_double_send). In the real UI this can happen on a slow iPad connection. The 400ms debounce flush is still in flight when the next add's flush (or the Exit or checkout flush) fires, because flushTicket does not wait for or serialize the request already running.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "PUT /api/tables/{id}/ticket", "issue": "No status check. On a FREE table it returned 200, stored open_ticket (item_count 1) and created a new 'Mesa 977' KDS card (tested). A late or stale save from another tab or device after checkout/close would bring back a ghost ticket and ghost kitchen items. It should return 400/409 unless the status is occupied or billed."},
+      {"endpoint": "DELETE /api/tables/{id} and PUT /close", "issue": "Kitchen rounds (kitchen_tickets) of a closed or deleted table stay on the KDS until someone completes them. Seen as orphan 'Mesa 100' cards left by the earlier test_tables_feature run. This is probably OK for food that was sent, but an unpaid cancel/close will leave cards in the kitchen."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "POS table banner", "issues": ["After Continue loads the cart back, the status briefly flips from 'Saved' to 'Saving to table…' because loading the items triggers an extra PUT that changes nothing. Cosmetic, and it costs one extra request each time a table is opened."]},
+      {"screen": "Open table modal", "issues": ["The waiter picker is a native browser <select> instead of the shadcn Select. Its only option was 'Unassigned' when no cashier session was active."]},
+      {"screen": "KDS /kitchen", "issues": ["When there are many cards, the whole page scrolls and the header and sound toggle go off-screen. Each column should scroll on its own."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_table_ticket_kitchen.py", "/app/test_reports/pytest/pytest_iter18.xml"],
+  "action_items": [
+    "HIGH: Make sync_kitchen_for_table safe when saves overlap. Either (a) use a per-table asyncio.Lock in update_table_ticket/create_order (one backend worker), or (b) do an atomic check-and-set on the table (a kitchen_version field updated with find_one_and_update), or both. Also, on the frontend, make flushTicket chain onto the request already in flight (keep an inFlightRef promise) so saves are sent one at a time.",
+    "Reject PUT /api/tables/{id}/ticket when the table status is not occupied or billed (return 409), so stale saves cannot create ghost tickets or KDS rounds.",
+    "Optional: skip the save right after Continue loads the cart (only save when the cart differs from open_ticket).",
+    "Optional: when a table is closed without being paid, ask whether pending 'new' kitchen rounds should be cancelled."
+  ],
+  "critical_code_review_comments": [
+    "In server.py, KITCHEN_RESET is defined after the open_table and close_table routes that use it. It works because it is only looked up at call time, but it is fragile; move it near the models.",
+    "update_table_ticket reads the table, then writes open_ticket and kitchen_sent in separate non-atomic steps. This is the root cause of the race above.",
+    "POSPage flushTicket clears pendingTicketRef before the request finishes. If the request fails after the page unmounts, the retry data is lost (there is no retry after leaving). Consider keeping the last failed ticket in localStorage or the offline queue.",
+    "server.py is 1379 lines and POSPage.jsx is 939, both over the 700-line guideline. Split them: table/kitchen routes into their own module; the table-ticket hook (useTableTicket) out of POSPage."
+  ],
+  "updated_files": ["/app/backend/tests/test_table_ticket_kitchen.py"],
+  "success_rate": {"backend": "90% (9 of 10 new tests are stable; the race test fails intermittently, about 20-25%); old tables and KDS suites 19 of 19", "frontend": "100% of requested E2E flows passed"},
+  "flaky_tests": ["test_concurrent_saves_do_not_double_send - fails about 20-25% of the time, showing the real race (not a flaky test)"],
+  "seed_data_creation": "Created test table 977 and pytest tables 900+. All were closed and deleted. All leftover TEST_*, Mesa 100 and Mesa 977 KDS cards were marked completed (the KDS board is empty). Orders TEST_Mesa977 ($61.20 card) and TEST_walkin_ui ($6.00 card) remain in the orders history.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The UI language was English (pos_lang in localStorage) during testing. Routes: /tables, /pos?table=<id>, /pos?walk=1, /kitchen (KDS), /display (Customer Display). CashierGate: click text 'saiko', fill gate-pin-input 1234, then gate-submit-btn. Product IDs (said account): hamburguesa 3d9a9f1e... (options: queso, cebolla...), tacos aaecbc61... , Coca Cola 2b054d3c..., sprite 209a6295..., agua 89b150f3.... Run test_table_ticket_kitchen.py several times to check the race fix (loop it 5 or more times).",
+  "rca of the issue": "Original bug: TableTicketItem.selected_options expected dicts, but the POS sends strings, so PUT returned 422 and nothing was saved. Fixed with List[Any]; verified. New race: sync_kitchen_for_table does read-modify-write on table.kitchen_sent without a lock. Reproduce: run 4 identical PUT /ticket requests in parallel on a freshly opened table, then GET /orders/kds/board; sometimes there are 2 round cards. Fix: serialize saves per table (lock, atomic version check-and-set, or frontend promise chain)."
+}

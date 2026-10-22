@@ -175,7 +175,7 @@ const Column = ({ title, status, orders, onAdvance, onRegress, colorKey }) => {
   const { t } = useTranslation();
   const c = COLORS[colorKey];
   return (
-    <div className="flex-1 min-w-0 flex flex-col" data-testid={`kds-column-${status}`}>
+    <div className="flex-1 min-w-0 min-h-0 flex flex-col" data-testid={`kds-column-${status}`}>
       <div className="flex items-center justify-between mb-4 px-1">
         <div className="flex items-center gap-2">
           <span className={`h-2.5 w-2.5 rounded-full ${c.dot}`} />
@@ -284,7 +284,7 @@ const KitchenDisplayPage = () => {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-ink-800 flex flex-col" data-testid="kitchen-display-page">
+    <div className="h-screen relative overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-ink-800 flex flex-col" data-testid="kitchen-display-page">
       <Aurora />
       <header className="relative z-10 flex items-center justify-between p-4 md:p-6 border-b border-white/5 backdrop-blur-xl bg-ink-950/40">
         <div className="flex items-center gap-3">
@@ -313,11 +313,11 @@ const KitchenDisplayPage = () => {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 overflow-hidden p-4 md:p-6">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto md:overflow-hidden p-4 md:p-6">
         {loading ? (
           <div className="h-full flex items-center justify-center text-foreground/40">{t('common.loading')}</div>
         ) : (
-          <div className="h-full grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+          <div className="md:h-full grid grid-cols-1 md:grid-cols-3 md:grid-rows-1 gap-4 md:gap-6">
             <Column title={t('kds.new')} status="new" orders={byStatus.new} onAdvance={advance} onRegress={regress} colorKey="amber" />
             <Column title={t('kds.preparing')} status="preparing" orders={byStatus.preparing} onAdvance={advance} onRegress={regress} colorKey="cyan" />
             <Column title={t('kds.ready')} status="ready" orders={byStatus.ready} onAdvance={advance} onRegress={regress} colorKey="success" />

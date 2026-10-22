@@ -679,11 +679,12 @@ async def create_order(order: OrderCreate, restaurant: dict = Depends(get_curren
         order_data["subtotal"] = float(order_data.get("total", 0)) - float(order_data.get("tip", 0) or 0)
     table = None
     if order_data.get("table_id"):
-        table = await db.tables.find_one({"id": order_data["table_id"], "restaurant_id": restaurant_id}, {"_id": 0})
-        if not table:
-            raise HTTPException(status_code=400, detail="La mesa asociada a la orden no existe")
-        # Table items reach the kitchen as rounds; the paid order itself shouldn't show on the KDS again
-        await sync_kitchen_for_table(restaurant_id, table, order_data["items"])
+        async with _table_lock(order_data["table_id"]):
+            table = await db.tables.find_one({"id": order_data["table_id"], "restaurant_id": restaurant_id}, {"_id": 0})
+            if not table:
+                raise HTTPException(status_code=400, detail="La mesa asociada a la orden no existe")
+            # Table items reach the kitchen as rounds; the paid order itself shouldn't show on the KDS again
+            await sync_kitchen_for_table(restaurant_id, table, order_data["items"])
         order_data["kds_status"] = "completed"
     new_order = Order(**order_data)
     order_dict = new_order.dict()
@@ -1209,9 +1210,15 @@ async def unreserve_table(table_id: str, restaurant: dict = Depends(get_current_
 async def update_table_ticket(table_id: str, payload: TableTicketPayload, restaurant: dict = Depends(get_current_restaurant)):
     """Persist the live cart preview (items, subtotal, count) on an occupied table."""
     restaurant_id = restaurant["id"]
-    table = await db.tables.find_one({"id": table_id, "restaurant_id": restaurant_id})
-    if not table:
-        raise HTTPException(status_code=404, detail="Mesa no encontrada")
+    async with _table_lock(table_id):
+        table = await db.tables.find_one({"id": table_id, "restaurant_id": restaurant_id})
+        if not table:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada")
+        if table.get("status") not in ("occupied", "billed"):
+            raise HTTPException(status_code=409, detail="La mesa no está abierta")
+        return await _save_table_ticket(restaurant_id, table_id, table, payload)
+
+async def _save_table_ticket(restaurant_id: str, table_id: str, table: dict, payload: TableTicketPayload):
     ticket = {
         "items": [it.dict() for it in payload.items],
         "item_count": payload.item_count,
@@ -1228,6 +1235,11 @@ async def update_table_ticket(table_id: str, payload: TableTicketPayload, restau
 
 
 # ========= Kitchen rounds for open tables (eat first, pay later) =========
+_table_locks: Dict[str, asyncio.Lock] = {}
+
+def _table_lock(table_id: str) -> asyncio.Lock:
+    return _table_locks.setdefault(table_id, asyncio.Lock())
+
 KITCHEN_RESET = {"kitchen_sent": {}, "kitchen_round_id": None, "kitchen_round_count": 0}
 
 def _kitchen_key(it: dict) -> str:
