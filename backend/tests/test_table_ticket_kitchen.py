@@ -189,3 +189,68 @@ def test_ws_ticket_and_kitchen_events(token, table):
             return seen
     seen = asyncio.run(run())
     assert "table.ticket_updated" in seen and "kitchen.updated" in seen, seen
+
+
+# --- Iteration 19: race fix (per-table lock) + 409 on non-open table
+def test_concurrent_mixed_saves_8_parallel(token, table):
+    """8 parallel saves with growing carts: kitchen total must equal the final max cart (no double send)."""
+    tid = table["id"]
+    payloads = [[item("Burger", 2)]] * 4 + [[item("Burger", 2), item("Taco", 1)]] * 4
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda its: put_ticket(token, tid, its), payloads))
+    put_ticket(token, tid, [item("Burger", 2), item("Taco", 1)])
+    c = cards(token, tid)
+    assert len(c) == 1, f"duplicate rounds: {len(c)}"
+    q = {i["product_name"]: i["quantity"] for i in c[0]["items"]}
+    assert q == {"Burger": 2, "Taco": 1}, q
+    sent = get_table(token, tid).get("kitchen_sent")
+    assert sum(sent.values()) == 3, sent
+
+
+def test_put_ticket_on_free_table_409(token):
+    r = requests.post(f"{BASE_URL}/api/tables", headers=H(token), json={"number": _num(token), "capacity": 2, "name": "TEST_free"})
+    tid = r.json()["id"]
+    try:
+        r = put_ticket(token, tid, [item("Ghost", 1)])
+        assert r.status_code == 409, r.text
+        assert "detail" in r.json()
+        assert cards(token, tid) == []
+        t = get_table(token, tid)
+        assert not (t.get("open_ticket") or {}).get("items")
+    finally:
+        requests.delete(f"{BASE_URL}/api/tables/{tid}", headers=H(token))
+
+
+def test_put_ticket_after_close_409(token, table):
+    tid = table["id"]
+    assert put_ticket(token, tid, [item("Burger", 1)]).status_code == 200
+    for c in cards(token, tid):
+        requests.put(f"{BASE_URL}/api/orders/{c['id']}/kds-status", headers=H(token), json={"kds_status": "completed"})
+    assert requests.put(f"{BASE_URL}/api/tables/{tid}/close", headers=H(token)).status_code == 200
+    r = put_ticket(token, tid, [item("Burger", 3)])
+    assert r.status_code == 409, r.text
+    assert cards(token, tid) == []
+
+
+def test_put_ticket_404_unknown(token):
+    assert put_ticket(token, "nonexistent-xyz", [item("X", 1)]).status_code == 404
+
+
+def test_concurrent_put_and_checkout_no_duplicate(token, table):
+    """Ticket flush racing with POST /orders must not create two kitchen rounds."""
+    tid = table["id"]
+    items = [item("Burger", 2)]
+    order = {"items": items, "total": 10.0, "subtotal": 10.0, "tip": 0, "payment_method": "card",
+             "table_id": tid, "customer_name": "TEST_race"}
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        fs = [ex.submit(put_ticket, token, tid, items) for _ in range(3)]
+        fo = ex.submit(lambda: requests.post(f"{BASE_URL}/api/orders", headers=H(token), json=order, timeout=15))
+        [f.result() for f in fs]
+        ro = fo.result()
+    assert ro.status_code == 200, ro.text
+    c = cards(token, tid)
+    total = sum(i["quantity"] for x in c for i in x["items"])
+    assert len(c) == 1 and total == 2, (len(c), total)
+    oid = ro.json()["id"]
+    board_ids = [x["id"] for x in requests.get(f"{BASE_URL}/api/orders/kds/board", headers=H(token)).json()]
+    assert oid not in board_ids

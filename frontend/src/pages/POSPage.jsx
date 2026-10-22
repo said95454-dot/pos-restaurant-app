@@ -80,13 +80,17 @@ const POSContent = () => {
       return tablesApi.updateTicket(pending.tableId, pending.payload)
         .then(() => setTicketSave(s => (pendingTicketRef.current ? s : 'saved')))
         .catch((e) => {
-          if (e.response?.status === 409) return;
+          if (e.response?.status === 409) {
+            setTicketSave('idle');
+            toast.error(t('pos.table_closed'), { id: 'table-closed' });
+            return;
+          }
           if (!pendingTicketRef.current) pendingTicketRef.current = pending;
           setTicketSave('error');
         });
     });
     return ticketChainRef.current;
-  }, []);
+  }, [t]);
 
   // Never lose a table ticket: flush when leaving the POS or when the iPad goes to background
   useEffect(() => {

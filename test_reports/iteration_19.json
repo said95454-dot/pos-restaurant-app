@@ -1,0 +1,30 @@
+{
+  "summary": "Iteration 19 - retest of the 4 issues from iteration 18 plus an E2E regression. All passed. (1) Race fix: the per-table asyncio lock in PUT /tables/{id}/ticket and in the POST /orders table branch works. The three concurrency tests (4 parallel identical PUTs; 8 parallel PUTs with growing carts; 3 PUTs racing a checkout POST /orders) ran 20 times in a loop, 60 of 60 passes. Every run had exactly one kitchen round with the right quantities and correct kitchen_sent. (2) PUT ticket returns 409 'La mesa no está abierta' on a free table and on a table after it is closed. No KDS card and no open_ticket are created. An unknown table returns 404. (3) After Continue loads the cart back there are 0 ticket PUTs, and pos-ticket-save-status stays data-state=saved (sampled 10 times over 2s). (4) KDS desktop at 1920x1080: the document does not scroll (scrollHeight is 1080). The 'new' column scrolls on its own (scrollHeight 1812 vs clientHeight 888). The header and kds-sound-toggle stay visible. On mobile (390x844) the main element scrolls and all columns and cards render. E2E regression on the UI with table 977 passed: open table -> hamburguesa+tomate -> Exit -> card preview -> Continue (loaded back, no PUT) -> tacos+cebolla and 2 Coca Cola, Exit 150ms later (still saved, preview 4 items $38) -> KDS Mesa 977 ROUND 1 with all merged items -> Start (preparing) -> sprite x2 -> ROUND 2 with only sprite x2 -> card checkout $48 -> order kds_status=completed, no new KDS card, table freed and redirected to /tables.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "POSPage flushTicket", "issue": "If the ticket PUT returns 409 (for example another device closed the table while this POS is open), the catch returns early without updating ticketSave, so the chip stays 'Saving to table…' with no end. Code reading only, not reproduced in the UI. Suggest setting the status to idle or saved, or showing a toast that the table is closed.", "selector": "[data-testid=pos-ticket-save-status]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Checkout modal (table)", "issues": ["A tip of 20% was preselected on table checkout (the default tip setting). Make sure this is intended."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_table_ticket_kitchen.py", "/app/test_reports/pytest/pytest_iter19.xml"],
+  "action_items": [
+    "LOW: In POSPage flushTicket, handle 409 by resetting the ticketSave state (and optionally a toast or redirect to /tables) so the chip doesn't stay on 'saving'."
+  ],
+  "critical_code_review_comments": [
+    "_table_locks dict grows forever (one Lock per table id, never removed). This is fine at restaurant scale, but you could clean entries up when a table is deleted.",
+    "The lock is in-process only. It is correct for the current single uvicorn worker, but it breaks if the app moves to several workers or replicas. In that case use an atomic check-and-set (a version field with find_one_and_update).",
+    "server.py (~1400 lines) and POSPage.jsx (~950 lines) are still over the 700-line guideline."
+  ],
+  "updated_files": ["/app/backend/tests/test_table_ticket_kitchen.py (added 5 tests: 8-parallel mixed saves, 409 on free table, 409 after close, 404 unknown, PUT racing checkout)"],
+  "success_rate": {"backend": "100% (34/34 across tables, KDS and table-ticket suites; race tests 60/60 over 20 loops)", "frontend": "100% of requested flows"},
+  "flaky_tests": [],
+  "seed_data_creation": "Created table 977 (TEST_UI) and pytest tables 900+. All were deleted. Every TEST_*, Mesa 9xx and Mesa 100 KDS card was marked completed, so the board is empty. Order TEST_Mesa977_it19 ($48 card) remains in the order history, along with the pytest TEST_ orders.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the pytest files with export REACT_APP_BACKEND_URL=<frontend/.env value>, because it is not in the shell env. One loop of the concurrency tests (-k concurrent) takes about 15s. Coca Cola and sprite are under the 'Drinks' category tab in the POS. Checkout needs checkout-customer-input. On mobile, login needs about 5s because of the splash before it navigates.",
+  "rca of the issue": "Iteration 18 race fixed: the read-modify-write of table.kitchen_sent now runs under a per-table asyncio.Lock, and frontend flushes are serialized through ticketChainRef. Free-table ghost saves are blocked by the status check (409)."
+}

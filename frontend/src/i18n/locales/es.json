@@ -78,7 +78,8 @@
     "ticket_loaded": "Ticket cargado — {{count}} artículo(s), ${{total}}",
     "ticket_saving": "Guardando en la mesa…",
     "ticket_saved": "Guardado en la mesa · enviado a cocina",
-    "ticket_error": "No se pudo guardar — se reintentará al agregar o salir"
+    "ticket_error": "No se pudo guardar — se reintentará al agregar o salir",
+    "table_closed": "Esta mesa ya fue cerrada en otro dispositivo"
   },
   "checkout": {
     "title": "Cobrar",

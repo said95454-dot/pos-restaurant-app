@@ -78,7 +78,8 @@
     "ticket_loaded": "Ticket loaded — {{count}} item(s), ${{total}}",
     "ticket_saving": "Saving to table…",
     "ticket_saved": "Saved to table · sent to kitchen",
-    "ticket_error": "Couldn't save — will retry on next change or exit"
+    "ticket_error": "Couldn't save — will retry on next change or exit",
+    "table_closed": "This table was already closed on another device"
   },
   "checkout": {
     "title": "Charge",

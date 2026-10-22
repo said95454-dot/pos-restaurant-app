@@ -110,6 +110,18 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 
 ## Backlog (siguiente)
 
+### Implementado en v2.12 (Jun 2026) — "Come primero, paga después"
+- 🐞 **Fix**: los productos con opciones hacían fallar el guardado del ticket de mesa (422: `selected_options` esperaba dict). Ahora acepta strings.
+- ✅ Guardado automático al agregar (debounce 400ms) + flush al salir, al navegar, al mandar el iPad a segundo plano y antes de cobrar. Peticiones serializadas en frontend.
+- ✅ Indicador `pos-ticket-save-status` en el banner de mesa (Guardando / Guardado · enviado a cocina / Error).
+- ✅ **Rondas de cocina** (`kitchen_tickets`): los productos guardados en la mesa llegan al KDS como "Mesa N · Ronda X". Mientras la ronda esté en "Nuevas" se fusionan los productos nuevos; al empezar a prepararse, lo nuevo crea otra ronda. Tabla guarda `kitchen_sent`, `kitchen_round_id`, `kitchen_round_count`.
+- ✅ Al cobrar mesa: la orden se guarda con `kds_status=completed` (no se duplica en cocina); se envía a cocina cualquier remanente.
+- ✅ Lock por mesa en backend (evita rondas duplicadas por guardados simultáneos); PUT ticket devuelve 409 si la mesa no está abierta.
+- ✅ KDS: columnas con scroll independiente, badge de ronda y mesero, evento WS `kitchen.updated` con sonido.
+- Tests: iteration_18 / iteration_19 (100%).
+- Pendiente opcional: rondas "Nuevas" de una mesa cerrada sin pagar quedan en cocina hasta descartarlas.
+
+
 ### Implementado en v2.11 (Feb 2026)
 - ✅ **Reabrir mesa carga el ticket existente**:
   - `TableTicketItem` ampliado con `product_id`, `product_price`, `selected_options`, `image`
