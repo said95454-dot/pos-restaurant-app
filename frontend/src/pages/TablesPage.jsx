@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import {
   Users, UtensilsCrossed, Clock, Plus, Trash2, Pencil, CheckCircle2,
-  CalendarClock, X, Receipt, ChefHat, ShoppingBag
+  CalendarClock, X, Receipt, ChefHat, ShoppingBag, ArrowRightLeft
 } from 'lucide-react';
 import { tablesApi, cashiersApi } from '@/utils/api';
 import { onRealtime } from '@/utils/useRealtime';
@@ -20,13 +20,38 @@ const statusMeta = (t) => ({
   reserved: { label: t('tables.reserved'),    colorClass: 'bg-violet-400/10 border-violet-400/40 text-violet-400', dot: 'bg-violet-400', icon: CalendarClock },
 });
 
-const openMinutes = (openedAt) => {
-  if (!openedAt) return 0;
-  const t = new Date(openedAt);
-  return Math.max(0, Math.floor((Date.now() - t.getTime()) / 60000));
+// Backend stores naive UTC datetimes — treat strings without timezone as UTC
+const minutesSince = (value) => {
+  if (!value) return null;
+  const str = String(value);
+  const ts = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(str) ? str : `${str}Z`).getTime();
+  return Math.max(0, Math.floor((Date.now() - ts) / 60000));
+};
+const formatDuration = (mins) => (mins >= 60 ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m` : `${mins}m`);
+
+const TableTimes = ({ table }) => {
+  const { t } = useTranslation();
+  const openMins = minutesSince(table.opened_at);
+  const lastMins = minutesSince(table.last_order_at);
+  return (
+    <div className="grid grid-cols-2 gap-2 mb-3" data-testid={`table-times-${table.id}`}>
+      <div className="rounded-xl bg-white/5 border border-white/5 px-2.5 py-1.5">
+        <p className="text-[9px] font-bold uppercase tracking-widest text-foreground/40">{t('tables.open_for')}</p>
+        <p className="font-mono font-black text-sm text-foreground flex items-center gap-1" data-testid={`table-open-time-${table.id}`}>
+          <Clock className="h-3 w-3 text-foreground/40" /> {openMins == null ? '—' : formatDuration(openMins)}
+        </p>
+      </div>
+      <div className="rounded-xl bg-white/5 border border-white/5 px-2.5 py-1.5">
+        <p className="text-[9px] font-bold uppercase tracking-widest text-foreground/40">{t('tables.last_order')}</p>
+        <p className="font-mono font-black text-sm text-foreground" data-testid={`table-last-order-${table.id}`}>
+          {lastMins == null ? t('tables.no_orders_yet') : t('tables.ago', { time: formatDuration(lastMins) })}
+        </p>
+      </div>
+    </div>
+  );
 };
 
-const TableCard = ({ table, onOpen, onClose, onBill, onReserve, onUnreserve, onEdit, onDelete }) => {
+const TableCard = ({ table, onOpen, onClose, onMove, onReserve, onUnreserve, onEdit, onDelete }) => {
   const { t } = useTranslation();
   const meta = statusMeta(t)[table.status] || statusMeta(t).free;
   const Icon = meta.icon;
@@ -36,7 +61,7 @@ const TableCard = ({ table, onOpen, onClose, onBill, onReserve, onUnreserve, onE
     const iv = setInterval(() => tick(v => v + 1), 30000);
     return () => clearInterval(iv);
   }, [table.status]);
-  const mins = openMinutes(table.opened_at);
+  const isOpen = table.status === 'occupied' || table.status === 'billed';
 
   const canDelete = table.status === 'free' || table.status === 'reserved';
 
@@ -93,13 +118,9 @@ const TableCard = ({ table, onOpen, onClose, onBill, onReserve, onUnreserve, onE
 
       <div className="flex items-center gap-4 text-xs text-foreground/60 mb-4">
         <div className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {table.capacity}</div>
-        {(table.status === 'occupied' || table.status === 'billed') && (
-          <>
-            <span className="text-foreground/20">·</span>
-            <div className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {mins}m</div>
-          </>
-        )}
       </div>
+
+      {isOpen && <TableTimes table={table} />}
 
       {table.waiter_name && (
         <p className="text-xs text-foreground/50 mb-3">
@@ -152,6 +173,9 @@ const TableCard = ({ table, onOpen, onClose, onBill, onReserve, onUnreserve, onE
           <>
             <Button onClick={() => onOpen(table)} className="h-9 flex-1 rounded-xl bg-primary-500 hover:bg-primary-500/90 text-ink-950 font-bold text-xs" data-testid={`table-continue-${table.id}`}>
               <ShoppingBag className="h-3.5 w-3.5 mr-1" /> {t('tables.continue_table')}
+            </Button>
+            <Button variant="outline" onClick={() => onMove(table)} className="h-9 w-9 p-0 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-foreground" data-testid={`table-move-${table.id}`} title={t('tables.move')}>
+              <ArrowRightLeft className="h-3.5 w-3.5" />
             </Button>
             <Button variant="outline" onClick={() => onClose(table)} className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-foreground text-xs" data-testid={`table-free-${table.id}`}>
               {t('tables.free_table')}
@@ -216,6 +240,47 @@ const OpenTableModal = ({ table, cashiers, onCancel, onConfirm }) => {
             {t('tables.open_table')} <UtensilsCrossed className="h-4 w-4 ml-2" />
           </Button>
         </div>
+      </motion.div>
+    </div>
+  );
+};
+
+const MoveTableModal = ({ table, tables, onCancel, onConfirm }) => {
+  const { t } = useTranslation();
+  const targets = tables.filter(x => x.id !== table.id && (x.status === 'free' || x.status === 'reserved'));
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onCancel}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+        onClick={(e) => e.stopPropagation()}
+        className="glass rounded-3xl p-6 max-w-md w-full"
+        data-testid="move-table-modal"
+      >
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary-500">{t('tables.move')}</p>
+            <h2 className="font-heading text-2xl font-black text-foreground">{t('tables.move_title', { number: table.number })}</h2>
+          </div>
+          <button onClick={onCancel} className="h-9 w-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center" data-testid="move-table-close"><X className="h-4 w-4" /></button>
+        </div>
+        {targets.length === 0 ? (
+          <p className="text-sm text-foreground/50 text-center py-6" data-testid="move-table-empty">{t('tables.no_free_tables')}</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 max-h-72 overflow-y-auto">
+            {targets.map(x => (
+              <button
+                key={x.id}
+                type="button"
+                onClick={() => onConfirm(x)}
+                className={`rounded-2xl border p-3 text-center transition-transform hover:-translate-y-0.5 ${x.status === 'reserved' ? 'border-violet-400/40 bg-violet-400/10 text-violet-400' : 'border-success/30 bg-success/10 text-success'}`}
+                data-testid={`move-target-${x.id}`}
+              >
+                <span className="block font-mono font-black text-2xl">{x.number}</span>
+                <span className="block text-[10px] font-bold uppercase tracking-wider">{x.status === 'reserved' ? t('tables.reserved') : t('tables.free')} · {x.capacity}p</span>
+              </button>
+            ))}
+          </div>
+        )}
       </motion.div>
     </div>
   );
@@ -299,6 +364,7 @@ const TablesPage = () => {
   const [openingTable, setOpeningTable] = useState(null);
   const [reservingTable, setReservingTable] = useState(null);
   const [editingTable, setEditingTable] = useState(null);
+  const [movingTable, setMovingTable] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -313,7 +379,7 @@ const TablesPage = () => {
 
   // Realtime refresh
   useEffect(() => {
-    const events = ['table.created', 'table.updated', 'table.deleted', 'table.opened', 'table.closed', 'table.billed', 'table.reserved', 'table.unreserved', 'table.ticket_updated', 'order.created'];
+    const events = ['table.created', 'table.updated', 'table.deleted', 'table.opened', 'table.closed', 'table.billed', 'table.reserved', 'table.unreserved', 'table.ticket_updated', 'table.moved', 'order.created'];
     const offs = events.map(e => onRealtime(e, load));
     return () => offs.forEach(fn => fn && fn());
   }, [load]);
@@ -345,6 +411,15 @@ const TablesPage = () => {
     try {
       await tablesApi.close(table.id);
       toast.success(`${t('tables.table')} ${table.number} · ${t('tables.free')}`);
+      load();
+    } catch (e) { toast.error(e.response?.data?.detail || t('common.error')); }
+  };
+
+  const confirmMove = async (target) => {
+    try {
+      await tablesApi.move(movingTable.id, target.id);
+      toast.success(t('tables.moved', { from: movingTable.number, to: target.number }));
+      setMovingTable(null);
       load();
     } catch (e) { toast.error(e.response?.data?.detail || t('common.error')); }
   };
@@ -459,7 +534,7 @@ const TablesPage = () => {
                 table={tbl}
                 onOpen={handleOpen}
                 onClose={handleClose}
-                onBill={() => {}}
+                onMove={setMovingTable}
                 onReserve={handleReserve}
                 onUnreserve={handleUnreserve}
                 onEdit={handleEdit}
@@ -473,6 +548,7 @@ const TablesPage = () => {
       <AnimatePresence>
         {openingTable && <OpenTableModal table={openingTable} cashiers={cashiers} onCancel={() => setOpeningTable(null)} onConfirm={confirmOpen} />}
         {reservingTable && <ReserveTableModal table={reservingTable} onCancel={() => setReservingTable(null)} onConfirm={confirmReserve} />}
+        {movingTable && <MoveTableModal table={movingTable} tables={tables} onCancel={() => setMovingTable(null)} onConfirm={confirmMove} />}
         {editingTable && <EditTableModal table={editingTable} onCancel={() => setEditingTable(null)} onConfirm={confirmEdit} />}
       </AnimatePresence>
     </div>

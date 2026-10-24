@@ -127,7 +127,15 @@
     "table": "Table",
     "people": "people",
     "live_ticket": "Live ticket · {{count}} items",
-    "more_items": "+{{count}} more…"
+    "more_items": "+{{count}} more…",
+    "move": "Move table",
+    "move_title": "Move Table {{number}} to…",
+    "no_free_tables": "No free or reserved tables",
+    "moved": "Table {{from}} moved to Table {{to}}",
+    "open_for": "Open",
+    "last_order": "Last order",
+    "no_orders_yet": "No orders",
+    "ago": "{{time}} ago"
   },
   "products": {
     "title": "Products",

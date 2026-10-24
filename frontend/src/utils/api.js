@@ -102,6 +102,7 @@ export const tablesApi = {
   reserve: async (id, data) => (await api.put(`/tables/${id}/reserve`, data)).data,
   unreserve: async (id) => (await api.put(`/tables/${id}/unreserve`)).data,
   updateTicket: async (id, data) => (await api.put(`/tables/${id}/ticket`, data)).data,
+  move: async (id, targetId) => (await api.put(`/tables/${id}/move`, { target_table_id: targetId })).data,
 };
 
 export default api;

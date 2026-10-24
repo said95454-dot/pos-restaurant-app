@@ -127,7 +127,15 @@
     "table": "Mesa",
     "people": "personas",
     "live_ticket": "Ticket en vivo · {{count}} artículos",
-    "more_items": "+{{count}} más…"
+    "more_items": "+{{count}} más…",
+    "move": "Mover mesa",
+    "move_title": "Mover Mesa {{number}} a…",
+    "no_free_tables": "No hay mesas libres o reservadas",
+    "moved": "Mesa {{from}} movida a Mesa {{to}}",
+    "open_for": "Abierta",
+    "last_order": "Último pedido",
+    "no_orders_yet": "Sin pedidos",
+    "ago": "hace {{time}}"
   },
   "products": {
     "title": "Productos",

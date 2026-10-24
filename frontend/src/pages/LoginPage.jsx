@@ -49,7 +49,6 @@ const LoginPage = () => {
             transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             className="inline-flex items-center justify-center h-32 w-32 rounded-[2rem] mb-5 relative float"
           >
-            <div className="absolute inset-0 rounded-[2rem] conic-border" />
             <div className="absolute inset-1 rounded-[1.8rem] bg-ink-900 flex items-center justify-center">
               <CrossedUtensils size={104} />
             </div>

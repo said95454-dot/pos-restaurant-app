@@ -276,6 +276,7 @@ class Table(BaseModel):
     reserved_for: Optional[str] = None
     # Live open-ticket preview (synced from POS while the cashier is building the cart)
     open_ticket: Optional[dict] = None  # {items: [...], item_count, subtotal, updated_at}
+    last_order_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class TableCreate(BaseModel):
@@ -292,6 +293,9 @@ class TableOpenPayload(BaseModel):
 
 class TableReservePayload(BaseModel):
     reserved_for: Optional[str] = None
+
+class TableMovePayload(BaseModel):
+    target_table_id: str
 
 class TableTicketItem(BaseModel):
     product_id: Optional[str] = None
@@ -1240,7 +1244,41 @@ _table_locks: Dict[str, asyncio.Lock] = {}
 def _table_lock(table_id: str) -> asyncio.Lock:
     return _table_locks.setdefault(table_id, asyncio.Lock())
 
-KITCHEN_RESET = {"kitchen_sent": {}, "kitchen_round_id": None, "kitchen_round_count": 0}
+KITCHEN_RESET = {"kitchen_sent": {}, "kitchen_round_id": None, "kitchen_round_count": 0, "last_order_at": None}
+MOVABLE_FIELDS = ("status", "waiter_id", "waiter_name", "current_order_id", "opened_at", "open_ticket",
+                  "kitchen_sent", "kitchen_round_id", "kitchen_round_count", "last_order_at")
+
+@api_router.put("/tables/{table_id}/move")
+async def move_table(table_id: str, payload: TableMovePayload, restaurant: dict = Depends(get_current_restaurant)):
+    """Moves an open ticket (and its kitchen rounds) to a free or reserved table."""
+    restaurant_id = restaurant["id"]
+    if payload.target_table_id == table_id:
+        raise HTTPException(status_code=400, detail="Elige otra mesa")
+    first, second = sorted([table_id, payload.target_table_id])
+    async with _table_lock(first), _table_lock(second):
+        source = await db.tables.find_one({"id": table_id, "restaurant_id": restaurant_id}, {"_id": 0})
+        target = await db.tables.find_one({"id": payload.target_table_id, "restaurant_id": restaurant_id}, {"_id": 0})
+        if not source or not target:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada")
+        if source.get("status") not in ("occupied", "billed"):
+            raise HTTPException(status_code=400, detail="La mesa de origen no está abierta")
+        if target.get("status") not in ("free", "reserved"):
+            raise HTTPException(status_code=400, detail="La mesa destino debe estar libre o reservada")
+        moved = {f: source.get(f) for f in MOVABLE_FIELDS}
+        moved["reserved_for"] = None
+        await db.tables.update_one({"id": target["id"], "restaurant_id": restaurant_id}, {"$set": moved})
+        await db.tables.update_one(
+            {"id": table_id, "restaurant_id": restaurant_id},
+            {"$set": {"status": "free", "waiter_id": None, "waiter_name": None, "current_order_id": None,
+                      "opened_at": None, "reserved_for": None, "open_ticket": None, **KITCHEN_RESET}},
+        )
+        await db.kitchen_tickets.update_many(
+            {"restaurant_id": restaurant_id, "table_id": table_id, "kds_status": {"$ne": "completed"}},
+            {"$set": {"table_id": target["id"], "table_number": target.get("number"), "customer_name": f"Mesa {target.get('number')}"}},
+        )
+    await emit(restaurant_id, "table.moved", {"from": table_id, "to": target["id"], "to_number": target.get("number")})
+    await emit(restaurant_id, "kitchen.updated", {"created": False})
+    return await db.tables.find_one({"id": target["id"], "restaurant_id": restaurant_id}, {"_id": 0})
 
 def _kitchen_key(it: dict) -> str:
     names = sorted(str(o.get("name") if isinstance(o, dict) else o) for o in (it.get("selected_options") or []))
@@ -1260,7 +1298,7 @@ async def sync_kitchen_for_table(restaurant_id: str, table: dict, items: list):
             {"id": table["kitchen_round_id"], "restaurant_id": restaurant_id, "kds_status": "new"}, {"_id": 0}
         )
     round_items = {_kitchen_key(i): i for i in (round_doc or {}).get("items", [])}
-    changed = False
+    changed = sent_more = False
     for k in set(desired) | set(sent):
         delta = desired.get(k, 0) - sent.get(k, 0)
         if delta > 0:
@@ -1276,7 +1314,7 @@ async def sync_kitchen_for_table(restaurant_id: str, table: dict, items: list):
                     "selected_options": src.get("selected_options") or [],
                 }
             sent[k] = sent.get(k, 0) + delta
-            changed = True
+            changed = sent_more = True
         elif delta < 0 and k in round_items:
             dec = min(-delta, round_items[k]["quantity"])
             round_items[k]["quantity"] -= dec
@@ -1318,7 +1356,8 @@ async def sync_kitchen_for_table(restaurant_id: str, table: dict, items: list):
         created = True
     await db.tables.update_one(
         {"id": table["id"], "restaurant_id": restaurant_id},
-        {"$set": {"kitchen_sent": sent, "kitchen_round_id": round_id, "kitchen_round_count": round_count}},
+        {"$set": {"kitchen_sent": sent, "kitchen_round_id": round_id, "kitchen_round_count": round_count,
+                  **({"last_order_at": datetime.utcnow()} if sent_more else {})}},
     )
     table.update({"kitchen_sent": sent, "kitchen_round_id": round_id, "kitchen_round_count": round_count})
     await emit(restaurant_id, "kitchen.updated", {
