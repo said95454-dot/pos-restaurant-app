@@ -42,7 +42,7 @@ const POSPage = () => {
 const POSContent = () => {
   const { t } = useTranslation();
   const { restaurant, cashier } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const tableIdParam = searchParams.get('table');
   const checkoutParam = searchParams.get('checkout') === '1';
@@ -139,7 +139,10 @@ const POSContent = () => {
           setCart(hydrated);
           setTicketSave('saved');
           toast.info(t('pos.ticket_loaded', { count: ticket.item_count, total: Number(ticket.subtotal || 0).toFixed(2) }), { id: `hydrate-${tbl.id}` });
-          if (checkoutParam) setShowCheckout(true);
+          if (checkoutParam) {
+            setShowCheckout(true);
+            setSearchParams({ table: tbl.id }, { replace: true });
+          }
         } else {
           setCart([]);
           setTicketSave('idle');

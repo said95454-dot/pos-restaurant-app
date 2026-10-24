@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend test of 'Cobrar y liberar' bug fix on /tables (UI in Spanish via pos_lang=es). All requested flows PASS: occupied table with items shows 'Cobrar y liberar'; click navigates to /pos?table={id}&checkout=1, CashierGate (saiko/1234) passes, cart hydrated (TEST_ item x2, $26.00), checkout modal auto-opens with customer 'Mesa 91'; card payment registered order (Mesa 91, card, $26, cashier saiko), table freed and app returned to /tables with toast 'Venta registrada: $26.00'. Empty occupied table shows 'Liberar', window.confirm 'Liberar mesa 92?' shown, table freed directly without navigation. Regression: 'Continuar' opens POS without checkout modal; move button and table times (Abierta / Último pedido) render. Also verified 'Cobrar y liberar' with cashier already active (no gate) opens checkout directly, and Cancel keeps table occupied.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "POSPage checkout param", "issue": "After cancelling the auto-opened checkout, URL keeps '&checkout=1'; a page reload re-opens the checkout modal. Consider removing the param (setSearchParams) once the modal is opened.", "selector": "[data-testid='checkout-modal']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/setup_iter21.py"],
+  "action_items": ["Optional: strip checkout=1 from URL after auto-opening checkout to avoid re-open on refresh"],
+  "critical_code_review_comments": [
+    "TablesPage.handleClose relies on open_ticket.item_count > 0; if a ticket had items but item_count stale/0 it would free without charge — acceptable since backend sets both together.",
+    "POSPage: checkoutParam only triggers when hydrated ticket has items; fine. tablesApi.close after checkout is fire-and-forget (.catch(()=>{})) — a failure would silently leave table occupied."
+  ],
+  "updated_files": ["/app/backend/tests/setup_iter21.py"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "Created test tables 91/92/93 via API with TEST_ ticket items; all closed and deleted afterwards; related KDS cards marked completed. One real order 'Mesa 91' card $26 was registered by the test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use /app/backend/tests/setup_iter21.py setup|state|cleanup (login via /api/auth/restaurant/login with email). Set localStorage pos_lang=es for Spanish UI. Card button labeled 'Tarjeta'."
+}
