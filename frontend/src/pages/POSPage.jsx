@@ -45,6 +45,7 @@ const POSContent = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const tableIdParam = searchParams.get('table');
+  const checkoutParam = searchParams.get('checkout') === '1';
   const [activeTable, setActiveTable] = useState(null);
   const [products, setProducts] = useState([]);
   const [business, setBusiness] = useState(null);
@@ -138,6 +139,7 @@ const POSContent = () => {
           setCart(hydrated);
           setTicketSave('saved');
           toast.info(t('pos.ticket_loaded', { count: ticket.item_count, total: Number(ticket.subtotal || 0).toFixed(2) }), { id: `hydrate-${tbl.id}` });
+          if (checkoutParam) setShowCheckout(true);
         } else {
           setCart([]);
           setTicketSave('idle');
@@ -145,7 +147,7 @@ const POSContent = () => {
       }
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [tableIdParam]);
+  }, [tableIdParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Realtime: pull fresh products when another iPad edits them
   useEffect(() => {

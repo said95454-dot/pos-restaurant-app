@@ -135,7 +135,8 @@
     "open_for": "Open",
     "last_order": "Last order",
     "no_orders_yet": "No orders",
-    "ago": "{{time}} ago"
+    "ago": "{{time}} ago",
+    "charge_and_free": "Charge & free"
   },
   "products": {
     "title": "Products",

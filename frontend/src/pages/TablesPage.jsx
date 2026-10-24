@@ -178,7 +178,7 @@ const TableCard = ({ table, onOpen, onClose, onMove, onReserve, onUnreserve, onE
               <ArrowRightLeft className="h-3.5 w-3.5" />
             </Button>
             <Button variant="outline" onClick={() => onClose(table)} className="h-9 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-foreground text-xs" data-testid={`table-free-${table.id}`}>
-              {t('tables.free_table')}
+              {table.open_ticket?.item_count > 0 ? t('tables.charge_and_free') : t('tables.free_table')}
             </Button>
           </>
         )}
@@ -407,6 +407,11 @@ const TablesPage = () => {
   };
 
   const handleClose = async (table) => {
+    // Table with consumption → must be charged first (checkout frees it automatically)
+    if (table.open_ticket?.item_count > 0) {
+      navigate(`/pos?table=${table.id}&checkout=1`);
+      return;
+    }
     if (!window.confirm(`${t('tables.free_table')} ${t('tables.table').toLowerCase()} ${table.number}?`)) return;
     try {
       await tablesApi.close(table.id);

@@ -135,7 +135,8 @@
     "open_for": "Abierta",
     "last_order": "Último pedido",
     "no_orders_yet": "Sin pedidos",
-    "ago": "hace {{time}}"
+    "ago": "hace {{time}}",
+    "charge_and_free": "Cobrar y liberar"
   },
   "products": {
     "title": "Productos",
