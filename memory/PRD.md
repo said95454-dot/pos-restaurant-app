@@ -110,6 +110,14 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 
 ## Backlog (siguiente)
 
+### Implementado en v2.13 (Jun 2026)
+- ✅ **Mover Mesa**: `PUT /api/tables/{id}/move {target_table_id}` — solo a mesas libres/reservadas; mueve mesero, hora de apertura, ticket, estado de cocina y renombra las rondas del KDS. Botón `table-move-{id}` + modal `move-table-modal` en /tables.
+- ✅ **Tiempo por Mesa**: tarjeta muestra "Abierta" y "Último pedido · hace X" (sin colores, por elección del usuario). Nuevo campo `Table.last_order_at` (se actualiza cuando se mandan productos nuevos a cocina). Fechas UTC sin zona → frontend agrega `Z`.
+- ✅ Cobro de mesa: nombre del cliente se rellena con "Mesa N".
+- ✅ Login: se quitó el borde animado del logo.
+- Tests: iteration_20 (100%).
+
+
 ### Implementado en v2.12 (Jun 2026) — "Come primero, paga después"
 - 🐞 **Fix**: los productos con opciones hacían fallar el guardado del ticket de mesa (422: `selected_options` esperaba dict). Ahora acepta strings.
 - ✅ Guardado automático al agregar (debounce 400ms) + flush al salir, al navegar, al mandar el iPad a segundo plano y antes de cobrar. Peticiones serializadas en frontend.

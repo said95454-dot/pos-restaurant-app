@@ -168,8 +168,9 @@ const POSContent = () => {
       setTipMode('percent');
       setTipPercent(Number(pct) || 0);
       setTipCustom('');
+      if (activeTable?.number && !customer.trim()) setCustomer(`${t('tables.table')} ${activeTable.number}`);
     }
-  }, [showCheckout, cashier, business]);
+  }, [showCheckout, cashier, business]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => products.filter(p => {
     const catMatch = p.category === activeCategory;

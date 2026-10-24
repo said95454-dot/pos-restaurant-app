@@ -1,0 +1,30 @@
+{
+  "summary": "Tested Mover Mesa (backend + UI), Tiempo por Mesa (backend timestamps + UI), Login without the conic border, and the eat-first-pay-later regression. New pytest file test_table_move_times.py: 19/19 pass. Regression test_table_ticket_kitchen.py: 15/15 pass; one test (concurrent_mixed_saves_8_parallel) hit a network ConnectTimeout through the ingress on the first run and passed on retry. UI checks: the move modal lists only free/reserved tables and leaves out the source table. Moving 970 to 975 showed the toast 'Table 970 moved to Table 975' and updated the grid: source free, target occupied with the waiter and ticket preview. Continue on the target loaded the same cart (2x hamburguesa). Pressing +1 merged into the existing 'new' KDS round (Mesa 975, qty 3, no duplicate). Checkout created one order, created no new KDS card and freed the table. Times showed '0m' for a just-opened table, '1h 05m' for a table backdated in the DB, 'No orders' before items, and '0m ago' after. No colour warnings. Empty state move-table-empty checked with a mocked /api/tables. Login renders with no conic-gradient element.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/tables card times", "issues": ["The 'Last order' tile wraps 'No orders' onto 2 lines in the 5-column grid at 1920px, which makes it taller than the 'Open' tile. The Spanish 'Sin pedidos' is longer and will wrap too. Consider whitespace-nowrap or a smaller text size."]},
+      {"screen": "POS checkout (table order)", "issues": ["Customer name is required even for table orders. The error toast only says 'Customer name'. Consider prefilling 'Mesa <n>' for table orders or making the message clearer. This existed before this change."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_table_move_times.py", "/app/backend/tests/test_table_ticket_kitchen.py", "/app/test_reports/pytest/pytest_results_iter20.xml", "/app/tests/ui_move_setup.py"],
+  "action_items": [
+    "Optional: stop 'No orders' / 'Sin pedidos' wrapping in the table times tile",
+    "Optional: prefill the customer name for table checkouts"
+  ],
+  "critical_code_review_comments": [
+    "move_table: locks are taken in sorted id order, so two moves cannot deadlock. Each move runs 3 separate Mongo writes with no transaction. If one fails partway, the source and target could both end up occupied. That is acceptable for an MVP.",
+    "After a move, a POS still open on the old source table gets 409 when it saves the ticket. This is correct, but that POS session has no flow to redirect to the new table, so the waiter only sees an error.",
+    "The /tables UI filters targets on the client only from the loaded list. The backend re-checks status, so a stale list gives a 400 toast, which is fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_table_move_times.py", "/app/tests/ui_move_setup.py"],
+  "success_rate": {"backend": "100% (34/34; 1 flaky network timeout, passed on retry)", "frontend": "100%"},
+  "flaky_tests": ["test_table_ticket_kitchen.py::test_concurrent_mixed_saves_8_parallel - ConnectTimeout through the ingress once in 2 runs (network, not app)"],
+  "test_credentials": "said95454@gmail.com / pos12345, cashier saiko PIN 1234 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Temporary tables 970/975/980 (TEST_ui) and pytest tables 950+ were created and then deleted. Test KDS cards were marked completed. One real order 'TEST_MoveUI' (card, $46.80 incl. 20% tip) was created by the UI checkout test and remains in the order history.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The UI shows in English for this account; Spanish keys are in i18n/locales/es.json. To test hour-long durations, backdate tables.opened_at in Mongo (naive UTC). The POS checkout modal needs checkout-customer-input filled. The product cards have options modals, so use cart-increase-0 to add quantity."
+}

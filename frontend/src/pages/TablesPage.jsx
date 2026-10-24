@@ -35,15 +35,15 @@ const TableTimes = ({ table }) => {
   const lastMins = minutesSince(table.last_order_at);
   return (
     <div className="grid grid-cols-2 gap-2 mb-3" data-testid={`table-times-${table.id}`}>
-      <div className="rounded-xl bg-white/5 border border-white/5 px-2.5 py-1.5">
+      <div className="min-w-0 rounded-xl bg-white/5 border border-white/5 px-2.5 py-1.5">
         <p className="text-[9px] font-bold uppercase tracking-widest text-foreground/40">{t('tables.open_for')}</p>
-        <p className="font-mono font-black text-sm text-foreground flex items-center gap-1" data-testid={`table-open-time-${table.id}`}>
+        <p className="font-mono font-black text-sm text-foreground flex items-center gap-1 whitespace-nowrap" data-testid={`table-open-time-${table.id}`}>
           <Clock className="h-3 w-3 text-foreground/40" /> {openMins == null ? '—' : formatDuration(openMins)}
         </p>
       </div>
-      <div className="rounded-xl bg-white/5 border border-white/5 px-2.5 py-1.5">
+      <div className="min-w-0 rounded-xl bg-white/5 border border-white/5 px-2.5 py-1.5">
         <p className="text-[9px] font-bold uppercase tracking-widest text-foreground/40">{t('tables.last_order')}</p>
-        <p className="font-mono font-black text-sm text-foreground" data-testid={`table-last-order-${table.id}`}>
+        <p className="font-mono font-black text-sm text-foreground whitespace-nowrap truncate" data-testid={`table-last-order-${table.id}`}>
           {lastMins == null ? t('tables.no_orders_yet') : t('tables.ago', { time: formatDuration(lastMins) })}
         </p>
       </div>

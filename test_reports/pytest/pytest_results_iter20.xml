@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="34" time="221.861" timestamp="2026-10-24T00:51:02.113199+00:00" hostname="agent-env-c641ddae-2ee0-4a6a-baba-a77b412cb102"><testcase classname="test_table_move_times" name="test_move_same_id_400" time="1.608" /><testcase classname="test_table_move_times" name="test_move_unknown_404" time="1.699" /><testcase classname="test_table_move_times" name="test_move_from_free_source_400" time="1.340" /><testcase classname="test_table_move_times" name="test_move_to_occupied_target_400" time="2.017" /><testcase classname="test_table_move_times" name="test_move_to_billed_target_400" time="1.932" /><testcase classname="test_table_move_times" name="test_move_without_auth_401" time="0.276" /><testcase classname="test_table_move_times" name="test_move_to_free_transfers_everything" time="2.516" /><testcase classname="test_table_move_times" name="test_move_to_reserved_clears_reservation" time="1.848" /><testcase classname="test_table_move_times" name="test_move_billed_source_keeps_billed" time="1.910" /><testcase classname="test_table_move_times" name="test_re_move_from_freed_source_400" time="38.282" /><testcase classname="test_table_move_times" name="test_completed_cards_not_repointed" time="2.633" /><testcase classname="test_table_move_times" name="test_after_move_add_items_merges_new_round" time="2.124" /><testcase classname="test_table_move_times" name="test_after_move_preparing_round_new_round_no_dup" time="2.464" /><testcase classname="test_table_move_times" name="test_after_move_checkout_no_duplicate_kds" time="6.537" /><testcase classname="test_table_move_times" name="test_put_ticket_on_old_source_after_move_409" time="1.995" /><testcase classname="test_table_move_times" name="test_open_sets_opened_at_utc_and_no_last_order" time="0.941" /><testcase classname="test_table_move_times" name="test_last_order_at_only_when_items_sent" time="7.588" /><testcase classname="test_table_move_times" name="test_close_resets_last_order_at" time="1.474" /><testcase classname="test_table_move_times" name="test_ws_table_moved_and_kitchen_updated" time="2.318" /><testcase classname="test_table_ticket_kitchen" name="test_ticket_with_string_options_persists" time="1.659" /><testcase classname="test_table_ticket_kitchen" name="test_ticket_with_dict_options_also_ok" time="1.034" /><testcase classname="test_table_ticket_kitchen" name="test_round1_merges_then_round2_after_preparing" time="2.420" /><testcase classname="test_table_ticket_kitchen" name="test_options_variant_is_separate_kitchen_line" time="1.280" /><testcase classname="test_table_ticket_kitchen" name="test_removing_item_from_new_round_updates_card" time="1.546" /><testcase classname="test_table_ticket_kitchen" name="test_idempotent_resave_does_not_duplicate" time="1.512" /><testcase classname="test_table_ticket_kitchen" name="test_concurrent_saves_do_not_double_send" time="1.676" /><testcase classname="test_table_ticket_kitchen" name="test_checkout_table_order_no_duplicate_kds" time="3.421" /><testcase classname="test_table_ticket_kitchen" name="test_walkin_order_still_on_kds" time="0.398" /><testcase classname="test_table_ticket_kitchen" name="test_ws_ticket_and_kitchen_events" time="1.887" /><testcase classname="test_table_ticket_kitchen" name="test_concurrent_mixed_saves_8_parallel" time="119.012"><failure message="requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='resto-pos-hub-11.preview.emergentagent.com', port=443): Max retries exceeded with url: /api/tables/b7a51aad-e483-48d2-8ace-6e2ef817ac95/ticket (Caused by ConnectTimeoutError(&lt;HTTPSConnection(host='resto-pos-hub-11.preview.emergentagent.com', port=443) at 0xfa30e7d22a90&gt;, 'Connection to resto-pos-hub-11.preview.emergentagent.com timed out. (connect timeout=15)'))">/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:204: in _new_conn
+    sock = connection.create_connection(
+/root/.venv/lib/python3.11/site-packages/urllib3/util/connection.py:85: in create_connection
+    raise err
+/root/.venv/lib/python3.11/site-packages/urllib3/util/connection.py:73: in create_connection
+    sock.connect(sa)
+E   TimeoutError: timed out
+
+The above exception was the direct cause of the following exception:
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:787: in urlopen
+    response = self._make_request(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:488: in _make_request
+    raise new_e
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:464: in _make_request
+    self._validate_conn(conn)
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:1093: in _validate_conn
+    conn.connect()
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:759: in connect
+    self.sock = sock = self._new_conn()
+                       ^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:213: in _new_conn
+    raise ConnectTimeoutError(
+E   urllib3.exceptions.ConnectTimeoutError: (&lt;HTTPSConnection(host='resto-pos-hub-11.preview.emergentagent.com', port=443) at 0xfa30e7d22a90&gt;, 'Connection to resto-pos-hub-11.preview.emergentagent.com timed out. (connect timeout=15)')
+
+The above exception was the direct cause of the following exception:
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:645: in send
+    resp = conn.urlopen(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:841: in urlopen
+    retries = retries.increment(
+/root/.venv/lib/python3.11/site-packages/urllib3/util/retry.py:535: in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='resto-pos-hub-11.preview.emergentagent.com', port=443): Max retries exceeded with url: /api/tables/b7a51aad-e483-48d2-8ace-6e2ef817ac95/ticket (Caused by ConnectTimeoutError(&lt;HTTPSConnection(host='resto-pos-hub-11.preview.emergentagent.com', port=443) at 0xfa30e7d22a90&gt;, 'Connection to resto-pos-hub-11.preview.emergentagent.com timed out. (connect timeout=15)'))
+
+During handling of the above exception, another exception occurred:
+test_table_ticket_kitchen.py:200: in test_concurrent_mixed_saves_8_parallel
+    list(ex.map(lambda its: put_ticket(token, tid, its), payloads))
+/usr/local/lib/python3.11/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/usr/local/lib/python3.11/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_table_ticket_kitchen.py:200: in &lt;lambda&gt;
+    list(ex.map(lambda its: put_ticket(token, tid, its), payloads))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test_table_ticket_kitchen.py:57: in put_ticket
+    return requests.put(f"{BASE_URL}/api/tables/{tid}/ticket", headers=H(tok), json=payload, timeout=15)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/api.py:130: in put
+    return request("put", url, data=data, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/api.py:59: in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:592: in request
+    resp = self.send(prep, **send_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:706: in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:666: in send
+    raise ConnectTimeout(e, request=request)
+E   requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='resto-pos-hub-11.preview.emergentagent.com', port=443): Max retries exceeded with url: /api/tables/b7a51aad-e483-48d2-8ace-6e2ef817ac95/ticket (Caused by ConnectTimeoutError(&lt;HTTPSConnection(host='resto-pos-hub-11.preview.emergentagent.com', port=443) at 0xfa30e7d22a90&gt;, 'Connection to resto-pos-hub-11.preview.emergentagent.com timed out. (connect timeout=15)'))</failure></testcase><testcase classname="test_table_ticket_kitchen" name="test_put_ticket_on_free_table_409" time="0.903" /><testcase classname="test_table_ticket_kitchen" name="test_put_ticket_after_close_409" time="1.705" /><testcase classname="test_table_ticket_kitchen" name="test_put_ticket_404_unknown" time="0.148" /><testcase classname="test_table_ticket_kitchen" name="test_concurrent_put_and_checkout_no_duplicate" time="1.527" /></testsuite></testsuites>
