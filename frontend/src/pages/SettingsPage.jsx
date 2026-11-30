@@ -3,12 +3,13 @@ import { businessApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Upload, X, Save, LogOut, Smartphone, QrCode, ExternalLink, Copy, Volume2, VolumeX, Percent, Languages } from 'lucide-react';
+import { Loader2, Upload, X, Save, LogOut, Smartphone, QrCode, ExternalLink, Copy, Volume2, VolumeX, Percent, Languages, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { QRCodeCanvas } from 'qrcode.react';
 import { getMuted, setMuted, playCheckout } from '@/utils/sound';
+import { getLiteMode, setLiteMode } from '@/utils/liteMode';
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -215,6 +216,9 @@ const SettingsPage = () => {
             {/* Language selector */}
             <LanguageCard />
 
+            {/* Lite effects mode (per device) */}
+            <LiteModeCard />
+
             {/* Tips configuration */}
             <div className="glass rounded-3xl p-5" data-testid="tips-config-card">
               <div className="flex items-start gap-3 mb-4">
@@ -378,3 +382,37 @@ function LanguageCard() {
   );
 }
 
+
+// Lite effects toggle — saved on this device only
+function LiteModeCard() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(getLiteMode());
+  const toggle = () => {
+    setLiteMode(!on);
+    setOn(!on);
+    toast.success(!on ? t('settings.lite_on') : t('settings.lite_off'));
+  };
+  return (
+    <div className="glass rounded-3xl p-5" data-testid="lite-mode-card">
+      <div className="flex items-start gap-3">
+        <div className="h-10 w-10 rounded-2xl bg-amber/15 border border-amber/30 text-amber flex items-center justify-center flex-shrink-0">
+          <Zap className="h-5 w-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-heading text-lg font-bold text-foreground">{t('settings.lite_title')}</h3>
+          <p className="text-sm text-foreground/50">{t('settings.lite_desc')}</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          onClick={toggle}
+          className={`relative h-8 w-14 flex-shrink-0 rounded-full border transition-colors ${on ? 'bg-amber border-amber' : 'bg-white/10 border-white/15'}`}
+          data-testid="lite-mode-toggle"
+        >
+          <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-6' : ''}`} />
+        </button>
+      </div>
+    </div>
+  );
+}

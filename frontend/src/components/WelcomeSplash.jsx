@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CrossedUtensils from '@/components/CrossedUtensils';
 import { businessApi } from '@/utils/api';
+import { getLiteMode } from '@/utils/liteMode';
 
 const EVENT = 'pos:welcome';
 const DURATION = 3000;
+const LITE_DURATION = 1600;
 
 // name = null → first visit after sign-up: show the banner without a restaurant name
 export const showWelcome = (name) => window.dispatchEvent(new CustomEvent(EVENT, { detail: { name } }));
@@ -37,11 +39,13 @@ export const WelcomeSplash = () => {
       setName(withName ? (e.detail?.name || '') : '');
       if (withName) businessApi.get().then(b => b?.name && setName(prev => (prev === null ? null : b.name))).catch(() => {});
       clearTimeout(timer);
-      timer = setTimeout(() => setName(null), DURATION);
+      timer = setTimeout(() => setName(null), getLiteMode() ? LITE_DURATION : DURATION);
     };
     window.addEventListener(EVENT, onWelcome);
     return () => { window.removeEventListener(EVENT, onWelcome); clearTimeout(timer); };
   }, []);
+
+  if (getLiteMode()) return <LiteWelcome name={name} onClose={() => setName(null)} />;
 
   return (
     <AnimatePresence>
@@ -117,5 +121,28 @@ export const WelcomeSplash = () => {
     </AnimatePresence>
   );
 };
+
+// Simple fade version for lite mode (no blur, no bursts)
+const LiteWelcome = ({ name, onClose }) => (
+  <AnimatePresence>
+    {name !== null && (
+      <motion.div
+        key="welcome-lite"
+        className="fixed inset-0 z-[200] flex items-center justify-center bg-ink-950"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.4 }}
+        onClick={onClose}
+        data-testid="welcome-splash"
+      >
+        <div className="text-center px-6">
+          <h1 className="font-heading font-black text-5xl sm:text-6xl tracking-tight text-gradient" data-testid="welcome-splash-title">Bienvenido</h1>
+          {name && <p className="mt-5 text-sm font-bold uppercase tracking-[0.25em] text-foreground/80" data-testid="welcome-splash-name">{name}</p>}
+        </div>
+      </motion.div>
+    )}
+  </AnimatePresence>
+);
 
 export default WelcomeSplash;

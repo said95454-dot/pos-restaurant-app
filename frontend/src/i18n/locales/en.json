@@ -160,7 +160,11 @@
     "default_tip": "Default suggested %",
     "save_tip": "Save tip",
     "sound_prefs": "Sound preferences",
-    "changes_saved": "Changes saved"
+    "changes_saved": "Changes saved",
+    "lite_title": "Lite effects mode",
+    "lite_desc": "Turns off blur, glow and animated background so the app runs faster on older iPads. Applies to this device only.",
+    "lite_on": "Lite effects on for this device",
+    "lite_off": "Full effects on"
   },
   "logout_confirm": {
     "title": "Sign out?",

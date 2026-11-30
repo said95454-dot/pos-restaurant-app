@@ -160,7 +160,11 @@
     "default_tip": "% sugerido por defecto",
     "save_tip": "Guardar propina",
     "sound_prefs": "Preferencias de sonido",
-    "changes_saved": "Cambios guardados"
+    "changes_saved": "Cambios guardados",
+    "lite_title": "Modo de efectos ligeros",
+    "lite_desc": "Apaga difuminados, brillos y fondo animado para que la app vaya más rápida en iPads antiguos. Solo aplica a este dispositivo.",
+    "lite_on": "Efectos ligeros activados en este dispositivo",
+    "lite_off": "Efectos completos activados"
   },
   "logout_confirm": {
     "title": "¿Cerrar sesión?",

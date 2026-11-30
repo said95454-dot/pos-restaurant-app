@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "@/index.css";
 import "@/i18n";
+import { applyLiteMode } from "@/utils/liteMode";
+applyLiteMode();
 import App from "@/App";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
