@@ -6,6 +6,7 @@ import { businessApi } from '@/utils/api';
 const EVENT = 'pos:welcome';
 const DURATION = 3000;
 
+// name = null → first visit after sign-up: show the banner without a restaurant name
 export const showWelcome = (name) => window.dispatchEvent(new CustomEvent(EVENT, { detail: { name } }));
 
 const ease = [0.22, 1, 0.36, 1];
@@ -32,8 +33,9 @@ export const WelcomeSplash = () => {
   useEffect(() => {
     let timer;
     const onWelcome = (e) => {
-      setName(e.detail?.name || '');
-      businessApi.get().then(b => b?.name && setName(b.name)).catch(() => {});
+      const withName = e.detail?.name !== null;
+      setName(withName ? (e.detail?.name || '') : '');
+      if (withName) businessApi.get().then(b => b?.name && setName(prev => (prev === null ? null : b.name))).catch(() => {});
       clearTimeout(timer);
       timer = setTimeout(() => setName(null), DURATION);
     };

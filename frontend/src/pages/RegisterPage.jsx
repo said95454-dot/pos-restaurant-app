@@ -8,6 +8,7 @@ import { Eye, EyeOff, Loader2, Mail, Lock, Store, Rocket } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import Aurora from '@/components/Aurora';
+import { showWelcome } from '@/components/WelcomeSplash';
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ const RegisterPage = () => {
     setLoading(true);
     try {
       await register(form.email, form.password, form.restaurant_name);
-      toast.success(`¡Bienvenido, ${form.restaurant_name}!`);
+      showWelcome(null);
       navigate('/pos');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Error al crear la cuenta');
