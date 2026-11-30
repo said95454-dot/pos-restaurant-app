@@ -34,9 +34,9 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
     --secondary-foreground: 0 0% 95%;
     --muted: 230 25% 14%;
     --muted-foreground: 230 15% 65%;
-    --accent: 280 95% 65%;             /* neon violet */
+    --accent: 282 100% 66%;             /* neon violet */
     --accent-foreground: 0 0% 100%;
-    --destructive: 350 95% 58%;        /* hot pink-red */
+    --destructive: 350 100% 60%;        /* hot pink-red */
     --destructive-foreground: 0 0% 100%;
     --border: 230 25% 18%;
     --input: 230 25% 14%;
@@ -301,10 +301,10 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 }
 
 /* Neon glow */
-.neon-cyan { box-shadow: 0 0 0 1px rgba(0,240,255,0.3), 0 0 20px rgba(0,240,255,0.4), inset 0 0 12px rgba(0,240,255,0.08); }
-.neon-violet { box-shadow: 0 0 0 1px rgba(177,78,255,0.3), 0 0 20px rgba(177,78,255,0.4); }
-.text-glow-cyan { text-shadow: 0 0 8px rgba(0,240,255,0.6), 0 0 24px rgba(0,240,255,0.3); }
-.text-glow-violet { text-shadow: 0 0 8px rgba(177,78,255,0.6); }
+.neon-cyan { box-shadow: 0 0 0 1px rgba(0,240,255,0.45), 0 0 26px rgba(0,240,255,0.55), inset 0 0 14px rgba(0,240,255,0.12); }
+.neon-violet { box-shadow: 0 0 0 1px rgba(184,80,255,0.45), 0 0 26px rgba(184,80,255,0.55); }
+.text-glow-cyan { text-shadow: 0 0 10px rgba(0,240,255,0.75), 0 0 28px rgba(0,240,255,0.4); }
+.text-glow-violet { text-shadow: 0 0 10px rgba(184,80,255,0.75); }
 
 /* Gradient text */
 .text-gradient {
@@ -465,8 +465,8 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(60% 45% at 50% 0%, rgba(192, 138, 92, 0.11) 0%, rgba(192, 138, 92, 0.04) 35%, transparent 70%),
-    radial-gradient(80% 60% at 50% 120%, rgba(0, 229, 255, 0.05) 0%, transparent 70%);
+    radial-gradient(60% 45% at 50% 0%, rgba(212, 148, 92, 0.18) 0%, rgba(212, 148, 92, 0.07) 35%, transparent 70%),
+    radial-gradient(80% 60% at 50% 120%, rgba(0, 229, 255, 0.09) 0%, transparent 70%);
 }
 
 /* Subtle geometric dot grid — the fintech "tech" texture */
@@ -491,19 +491,19 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   border-radius: 50%;
   filter: blur(120px);
   pointer-events: none;
-  opacity: 0.35;
+  opacity: 0.5;
   will-change: transform;
 }
 .deli-orb-copper {
   top: -20vmax;
   right: -20vmax;
-  background: radial-gradient(circle, rgba(192, 138, 92, 0.55) 0%, rgba(192, 138, 92, 0) 65%);
+  background: radial-gradient(circle, rgba(222, 150, 90, 0.7) 0%, rgba(222, 150, 90, 0) 65%);
   animation: deli-drift-1 48s ease-in-out infinite alternate;
 }
 .deli-orb-cyan {
   bottom: -25vmax;
   left: -25vmax;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.35) 0%, rgba(0, 229, 255, 0) 65%);
+  background: radial-gradient(circle, rgba(0, 235, 255, 0.5) 0%, rgba(0, 235, 255, 0) 65%);
   animation: deli-drift-2 60s ease-in-out infinite alternate;
 }
 
@@ -521,7 +521,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   position: absolute;
   width: 240px;
   height: 240px;
-  color: rgba(192, 138, 92, 0.10);
+  color: rgba(212, 148, 92, 0.15);
   pointer-events: none;
   z-index: 0;
   filter: drop-shadow(0 0 12px rgba(192, 138, 92, 0.08));
@@ -752,7 +752,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   pointer-events: none;
   z-index: 1;
   background:
-    radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+    radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
 }
 
 /* Respect reduced motion */
