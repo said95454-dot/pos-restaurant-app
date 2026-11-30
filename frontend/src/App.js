@@ -21,6 +21,7 @@ import KitchenDisplayPage from "@/pages/KitchenDisplayPage";
 import TablesPage from "@/pages/TablesPage";
 import AppLayout from "@/components/AppLayout";
 import Splash from "@/components/Splash";
+import WelcomeSplash from "@/components/WelcomeSplash";
 
 const Protected = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -99,6 +100,7 @@ function App() {
             )}
           </AnimatePresence>
           <AppRoutes />
+          <WelcomeSplash />
           <Toaster position="top-center" richColors theme="dark" />
         </AuthProvider>
       </BrowserRouter>

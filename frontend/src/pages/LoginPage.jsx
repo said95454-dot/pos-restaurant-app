@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import CrossedUtensils from '@/components/CrossedUtensils';
 import Aurora from '@/components/Aurora';
+import { showWelcome } from '@/components/WelcomeSplash';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -23,8 +24,8 @@ const LoginPage = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await login(form.email, form.password);
-      toast.success('¡Bienvenido de regreso!');
+      const r = await login(form.email, form.password);
+      showWelcome(r?.restaurant_name);
       navigate('/pos');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Error al iniciar sesión');
