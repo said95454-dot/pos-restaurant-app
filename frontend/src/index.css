@@ -34,9 +34,9 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
     --secondary-foreground: 0 0% 95%;
     --muted: 230 25% 14%;
     --muted-foreground: 230 15% 65%;
-    --accent: 282 100% 66%;             /* neon violet */
+    --accent: 284 100% 62%;             /* neon violet */
     --accent-foreground: 0 0% 100%;
-    --destructive: 350 100% 60%;        /* hot pink-red */
+    --destructive: 352 100% 57%;        /* hot pink-red */
     --destructive-foreground: 0 0% 100%;
     --border: 230 25% 18%;
     --input: 230 25% 14%;
@@ -308,7 +308,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 
 /* Gradient text */
 .text-gradient {
-  background: linear-gradient(135deg, #00F0FF 0%, #B14EFF 50%, #FF8A3D 100%);
+  background: linear-gradient(135deg, #00F0FF 0%, #C23BFF 50%, #FF7A00 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -465,7 +465,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(60% 45% at 50% 0%, rgba(235, 155, 85, 0.28) 0%, rgba(235, 155, 85, 0.11) 35%, transparent 70%),
+    radial-gradient(60% 45% at 50% 0%, rgba(255, 135, 40, 0.3) 0%, rgba(255, 135, 40, 0.12) 35%, transparent 70%),
     radial-gradient(80% 60% at 50% 120%, rgba(0, 235, 255, 0.16) 0%, transparent 70%);
 }
 
@@ -497,7 +497,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
 .deli-orb-copper {
   top: -20vmax;
   right: -20vmax;
-  background: radial-gradient(circle, rgba(245, 160, 80, 0.85) 0%, rgba(245, 160, 80, 0) 65%);
+  background: radial-gradient(circle, rgba(255, 130, 30, 0.9) 0%, rgba(255, 130, 30, 0) 65%);
   animation: deli-drift-1 48s ease-in-out infinite alternate;
 }
 .deli-orb-cyan {
@@ -521,7 +521,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   position: absolute;
   width: 240px;
   height: 240px;
-  color: rgba(235, 155, 85, 0.22);
+  color: rgba(255, 135, 40, 0.24);
   pointer-events: none;
   z-index: 0;
   filter: drop-shadow(0 0 12px rgba(192, 138, 92, 0.08));
