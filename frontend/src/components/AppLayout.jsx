@@ -100,7 +100,7 @@ const AppLayout = () => {
                 <motion.div
                   whileHover={{ x: 3 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`relative flex items-center gap-3 px-4 py-3 rounded-2xl text-[14px] font-semibold transition-all ${
+                  className={`relative flex items-center gap-3 px-4 py-3 rounded-2xl text-[14px] font-semibold transition-colors duration-75 ${
                     isActive ? 'text-primary-500' : 'text-foreground/70 hover:text-foreground hover:bg-white/5'
                   }`}
                 >
@@ -108,7 +108,7 @@ const AppLayout = () => {
                     <motion.div
                       layoutId="active-nav-pill"
                       className="absolute inset-0 rounded-2xl bg-primary-500/10 border border-primary-500/30"
-                      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                      transition={{ type: 'spring', stiffness: 900, damping: 50, mass: 0.5 }}
                     />
                   )}
                   <Icon className={`relative h-5 w-5 ${isActive ? 'text-glow-cyan' : ''}`} strokeWidth={isActive ? 2.2 : 1.7} />
@@ -118,7 +118,7 @@ const AppLayout = () => {
                       🔒
                     </span>
                   )}
-                  {isActive && !needsCashier && <motion.span layoutId="active-nav-dot" className="relative ml-auto h-1.5 w-1.5 rounded-full bg-primary-500 shadow-[0_0_8px_rgba(0,240,255,0.8)]" />}
+                  {isActive && !needsCashier && <motion.span layoutId="active-nav-dot" transition={{ type: 'spring', stiffness: 900, damping: 50, mass: 0.5 }} className="relative ml-auto h-1.5 w-1.5 rounded-full bg-primary-500 shadow-[0_0_8px_rgba(0,240,255,0.8)]" />}
                 </motion.div>
               </NavLink>
             );
@@ -241,6 +241,7 @@ const AppLayout = () => {
                 {isActive && (
                   <motion.div
                     layoutId="active-mobile-pill"
+                    transition={{ type: 'spring', stiffness: 900, damping: 50, mass: 0.5 }}
                     className="absolute top-1 h-1 w-8 bg-primary-500 rounded-full shadow-[0_0_8px_rgba(0,240,255,0.8)]"
                   />
                 )}
