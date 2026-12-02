@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Lock, Loader2 } from 'lucide-react';
 import { onRealtime } from '@/utils/useRealtime';
-import { getDeviceId, getDeviceRole, clearDeviceRole, ROLE_HOME } from '@/utils/device';
+import { getDeviceId, getDeviceRole, clearDeviceRole, ROLE_HOME, thisDevice } from '@/utils/device';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi } from '@/utils/api';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ export const DeviceGate = ({ children }) => {
     if (data?.id !== getDeviceId()) return;
     clearDeviceRole();
     logout();
-    toast.info('Este iPad fue desconectado de la cuenta');
+    toast.info(`${thisDevice().replace(/^e/, 'E')} fue desconectado de la cuenta`);
     navigate('/login', { replace: true });
   }), [logout, navigate]);
 
@@ -32,7 +32,7 @@ export const DeviceGate = ({ children }) => {
   return children;
 };
 
-// Small lock button on Cocina / Pantalla: changing the iPad's use requires the account password
+// Small lock button on Cocina / Pantalla: changing the device's use requires the account password
 export const ChangeDeviceRoleButton = ({ className = '' }) => {
   const navigate = useNavigate();
   const { restaurant } = useAuth();
@@ -53,13 +53,13 @@ export const ChangeDeviceRoleButton = ({ className = '' }) => {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`h-9 w-9 rounded-xl bg-white/5 border border-white/10 text-foreground/50 hover:text-foreground flex items-center justify-center ${className}`} title="Cambiar uso de este iPad" data-testid="change-device-role-button">
+      <button type="button" onClick={() => setOpen(true)} className={`h-9 w-9 rounded-xl bg-white/5 border border-white/10 text-foreground/50 hover:text-foreground flex items-center justify-center ${className}`} title={`Cambiar uso de ${thisDevice()}`} data-testid="change-device-role-button">
         <Lock className="h-4 w-4" />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="rounded-3xl max-w-sm bg-ink-900 border-white/10 text-foreground" data-testid="change-device-role-modal">
           <DialogHeader>
-            <DialogTitle className="font-heading text-xl">Cambiar uso de este iPad</DialogTitle>
+            <DialogTitle className="font-heading text-xl">Cambiar uso de {thisDevice()}</DialogTitle>
             <DialogDescription className="text-foreground/60 text-sm">Escribe la contraseña de la cuenta para continuar.</DialogDescription>
           </DialogHeader>
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && password && submit()} className="h-12 rounded-2xl bg-ink-800 border-white/10" data-testid="change-device-role-password" />

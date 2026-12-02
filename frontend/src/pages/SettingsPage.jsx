@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { businessApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, devicesApi } from '@/utils/api';
-import { getDeviceId } from '@/utils/device';
-import { roleLabel } from '@/pages/DeviceSetupPage';
+import { getDeviceId, thisDevice, deviceTypeLabel } from '@/utils/device';
+import { roleLabel, DeviceIcon, deviceTitle } from '@/pages/DeviceSetupPage';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -242,7 +242,7 @@ const SettingsPage = () => {
             {/* Language selector */}
             <LanguageCard />
 
-            {/* iPads connected to this account */}
+            {/* Devices (iPad / iPhone) connected to this account */}
             <DevicesCard />
 
             {/* Lite effects mode (per device) */}
@@ -649,9 +649,9 @@ function DevicesCard() {
 
   const remove = async (d) => {
     const mine = d.id === myId;
-    if (!window.confirm(mine ? '¿Desconectar ESTE iPad? Se cerrará la sesión aquí.' : `¿Desconectar "${d.name || roleLabel(d.role)}"? Ese iPad cerrará sesión.`)) return;
+    if (!window.confirm(mine ? `¿Desconectar ${thisDevice().toUpperCase()}? Se cerrará la sesión aquí.` : `¿Desconectar "${deviceTitle(d)}"? Ese dispositivo cerrará sesión.`)) return;
     setRemoving(d.id);
-    try { await devicesApi.remove(d.id); toast.success('iPad desconectado'); load(); }
+    try { await devicesApi.remove(d.id); toast.success('Dispositivo desconectado'); load(); }
     catch { toast.error('No se pudo desconectar'); }
     finally { setRemoving(null); }
   };
@@ -660,8 +660,8 @@ function DevicesCard() {
     <div className="glass rounded-3xl p-5" data-testid="devices-card">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <h3 className="font-heading text-lg font-bold text-foreground">Mis iPads</h3>
-          <p className="text-sm text-foreground/50">Cada iPad tiene su uso: Caja, Cocina o Pantalla del cliente.</p>
+          <h3 className="font-heading text-lg font-bold text-foreground">Mis dispositivos</h3>
+          <p className="text-sm text-foreground/50">iPad, iPhone o computadora: cada uno tiene su uso (Caja, Cocina o Pantalla del cliente).</p>
         </div>
         {data && (
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-500/10 border border-primary-500/30 text-primary-500 flex-shrink-0" data-testid="devices-count">
@@ -672,12 +672,13 @@ function DevicesCard() {
       <div className="space-y-2">
         {(data?.devices || []).map(d => (
           <div key={d.id} className="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 px-3 py-2.5" data-testid={`device-row-${d.id}`}>
+            <DeviceIcon type={d.device_type} className="h-5 w-5 text-foreground/50 flex-shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-foreground truncate">
-                {d.name || roleLabel(d.role)}
-                {d.id === myId && <span className="ml-2 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-success/15 text-success border border-success/30">Este iPad</span>}
+                {deviceTitle(d)}
+                {d.id === myId && <span className="ml-2 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-success/15 text-success border border-success/30">{thisDevice().replace(/^e/, 'E')}</span>}
               </p>
-              <p className="text-[11px] text-foreground/50">{roleLabel(d.role)} · {lastSeenText(d.last_seen)}</p>
+              <p className="text-[11px] text-foreground/50"><span className="capitalize">{deviceTypeLabel(d.device_type)}</span> · {roleLabel(d.role)} · {lastSeenText(d.last_seen)}</p>
             </div>
             <Button size="sm" variant="outline" disabled={removing === d.id} onClick={() => remove(d)} className="rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10" data-testid={`device-remove-${d.id}`}>
               {removing === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Desconectar'}
@@ -686,7 +687,7 @@ function DevicesCard() {
         ))}
       </div>
       <Button variant="outline" onClick={() => navigate('/device-setup')} className="mt-4 h-11 rounded-2xl border-white/10" data-testid="change-this-device-role">
-        Cambiar uso de este iPad
+        Cambiar uso de {thisDevice()}
       </Button>
     </div>
   );

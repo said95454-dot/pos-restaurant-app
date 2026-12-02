@@ -11,8 +11,8 @@ const CONTENT = {
     faqTitle: 'Preguntas frecuentes',
     faq: [
       ['¿Cómo empiezo?', 'Crea tu cuenta con tu correo, agrega tus productos en "Productos", tus mesas en "Mesas" y tus cajeros en "Cajeros". Después ya puedes vender.'],
-      ['¿Puedo usar varios iPads a la vez?', 'Sí. Entra con la misma cuenta en cada iPad: caja, cocina y pantalla del cliente se sincronizan en tiempo real.'],
-      ['¿Funciona sin internet?', 'Sí, puedes seguir vendiendo. Las ventas se guardan en el iPad y se envían solas cuando vuelve la conexión.'],
+      ['¿Puedo usar varios iPads o iPhones a la vez?', 'Sí, hasta 3 dispositivos por cuenta. Entra con la misma cuenta en cada iPad o iPhone y elige su uso (Caja, Cocina o Pantalla del cliente): se sincronizan en tiempo real. Los administras en Configuración → Mis dispositivos.'],
+      ['¿Funciona sin internet?', 'Sí, puedes seguir vendiendo. Las ventas se guardan en el dispositivo y se envían solas cuando vuelve la conexión.'],
       ['¿Cómo configuro los impuestos y la moneda?', 'Ve a Configuración → País e impuestos. Elige tu país (o agrega el tuyo), la moneda y el porcentaje de impuesto.'],
       ['Olvidé mi contraseña', 'En la pantalla de inicio toca "¿Olvidaste tu contraseña?" y te enviaremos un enlace a tu correo.'],
       ['Olvidé el PIN de un cajero', 'El dueño puede cambiarlo en "Cajeros" desde la cuenta del restaurante.'],
@@ -28,8 +28,8 @@ const CONTENT = {
     faqTitle: 'Frequently asked questions',
     faq: [
       ['How do I get started?', 'Create your account with your email, add your products in "Products", your tables in "Floor" and your cashiers in "Cashiers". Then you are ready to sell.'],
-      ['Can I use several iPads at once?', 'Yes. Sign in with the same account on each iPad: register, kitchen and customer display sync in real time.'],
-      ['Does it work offline?', 'Yes, you can keep selling. Sales are stored on the iPad and sent automatically when the connection returns.'],
+      ['Can I use several iPads or iPhones at once?', 'Yes, up to 3 devices per account. Sign in with the same account on each iPad or iPhone and choose its use (Register, Kitchen or Customer display): they sync in real time. Manage them in Settings → My devices.'],
+      ['Does it work offline?', 'Yes, you can keep selling. Sales are stored on the device and sent automatically when the connection returns.'],
       ['How do I set taxes and currency?', 'Go to Settings → Country & taxes. Choose your country (or add yours), the currency and the tax rate.'],
       ['I forgot my password', 'On the sign-in screen tap "Forgot your password?" and we will email you a link.'],
       ['A cashier forgot their PIN', 'The owner can change it in "Cashiers" from the restaurant account.'],

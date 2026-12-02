@@ -528,7 +528,7 @@ async def delete_restaurant_account(data: DeleteAccountPayload, restaurant: dict
     await emit(rid, "account.deleted", {})
     return {"message": "Cuenta eliminada"}
 
-# ========= Devices (iPads) per account =========
+# ========= Devices (iPad / iPhone / computer) per account =========
 MAX_DEVICES = int(os.environ.get("MAX_DEVICES_PER_ACCOUNT", "3"))
 DEVICE_ROLES = ("pos", "kitchen", "display")
 
@@ -536,6 +536,11 @@ class DeviceRegister(BaseModel):
     device_id: str
     role: str
     name: Optional[str] = None
+    device_type: Optional[str] = None  # iphone | ipad | phone | tablet | computer
+
+    @validator('device_type')
+    def _device_type(cls, v):
+        return v if v in ("iphone", "ipad", "phone", "tablet", "computer") else None
 
     @validator('role')
     def _role(cls, v):
@@ -570,11 +575,11 @@ async def register_device(data: DeviceRegister, restaurant: dict = Depends(get_r
         await emit(existing["restaurant_id"], "device.updated", {"id": data.device_id})
         existing = None
     if existing:
-        await db.devices.update_one({"id": data.device_id}, {"$set": {"role": data.role, "name": name or existing.get("name"), "last_seen": now}})
+        await db.devices.update_one({"id": data.device_id}, {"$set": {"role": data.role, "name": name or existing.get("name"), "device_type": data.device_type or existing.get("device_type"), "last_seen": now}})
     else:
         if await db.devices.count_documents({"restaurant_id": rid}) >= MAX_DEVICES:
             raise HTTPException(status_code=409, detail="device_limit")
-        await db.devices.insert_one({"id": data.device_id, "restaurant_id": rid, "role": data.role, "name": name, "created_at": now, "last_seen": now})
+        await db.devices.insert_one({"id": data.device_id, "restaurant_id": rid, "role": data.role, "name": name, "device_type": data.device_type, "created_at": now, "last_seen": now})
     await emit(rid, "device.updated", {"id": data.device_id})
     return {"max": MAX_DEVICES, "devices": await _list_devices(rid)}
 
@@ -582,9 +587,9 @@ async def register_device(data: DeviceRegister, restaurant: dict = Depends(get_r
 async def remove_device(device_id: str, restaurant: dict = Depends(get_restaurant_identity)):
     res = await db.devices.delete_one({"id": device_id, "restaurant_id": restaurant["id"]})
     if res.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="iPad no encontrado")
+        raise HTTPException(status_code=404, detail="Dispositivo no encontrado")
     await emit(restaurant["id"], "device.removed", {"id": device_id})
-    return {"message": "iPad desconectado"}
+    return {"message": "Dispositivo desconectado"}
 
 @api_router.get("/auth/me", response_model=RestaurantResponse)
 async def get_current_restaurant_info(restaurant: dict = Depends(get_restaurant_identity)):

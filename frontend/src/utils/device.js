@@ -18,3 +18,17 @@ export const setDeviceRole = (role) => localStorage.setItem(ROLE_KEY, role);
 export const clearDeviceRole = () => localStorage.removeItem(ROLE_KEY);
 
 export const deviceHeaders = () => ({ 'X-Device-Id': getDeviceId() });
+
+// What kind of device this is (shown in the device list)
+export const detectDeviceType = () => {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPod/.test(ua)) return 'iphone';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ipad';
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'phone' : 'tablet';
+  return 'computer';
+};
+
+export const DEVICE_TYPE_LABEL = { iphone: 'iPhone', ipad: 'iPad', phone: 'celular', tablet: 'tablet', computer: 'computadora' };
+export const deviceTypeLabel = (type) => DEVICE_TYPE_LABEL[type] || 'dispositivo';
+// "este iPhone" / "esta computadora"
+export const thisDevice = (type = detectDeviceType()) => (['computer', 'tablet'].includes(type) ? 'esta ' : 'este ') + deviceTypeLabel(type);
