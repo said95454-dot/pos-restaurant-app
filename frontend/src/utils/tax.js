@@ -3,6 +3,7 @@ export const TAX_PRESETS = {
   US: { tax_mode: 'added', tax_rate: 9, tax_label: 'Tax' },
   MX: { tax_mode: 'included', tax_rate: 16, tax_label: 'IVA' },
   OTHER: { tax_mode: 'none', tax_rate: 0, tax_label: 'Tax' },
+  CUSTOM: { tax_mode: 'added', tax_rate: 0, tax_label: 'Tax' },
 };
 
 // Best guess of the restaurant's country from the device (owner can change it)

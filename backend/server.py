@@ -177,7 +177,8 @@ class Business(BaseModel):
     qr_url: Optional[str] = None
     qr_label: Optional[str] = None
     default_tip_percent: float = 0.0  # propina sugerida global
-    country: Optional[str] = None  # US | MX | EC | OTHER
+    country: Optional[str] = None  # US | MX | OTHER | CUSTOM
+    country_name: Optional[str] = None  # nombre escrito por el dueño cuando country=CUSTOM
     tax_mode: str = "none"  # added (USA/EC: se suma al cobrar) | included (MX: ya incluido) | none
     tax_rate: float = 0.0
     tax_label: str = "Tax"
@@ -190,6 +191,7 @@ class BusinessUpdate(BaseModel):
     qr_label: Optional[str] = None
     default_tip_percent: Optional[float] = None
     country: Optional[str] = None
+    country_name: Optional[str] = None
     tax_mode: Optional[str] = None
     tax_rate: Optional[float] = None
     tax_label: Optional[str] = None

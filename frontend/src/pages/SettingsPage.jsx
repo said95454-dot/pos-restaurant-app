@@ -53,6 +53,10 @@ const SettingsPage = () => {
   };
 
   const save = async () => {
+    if (business.country === 'CUSTOM' && !(business.country_name || '').trim()) {
+      toast.error('Escribe el nombre del país');
+      return;
+    }
     setSaving(true);
     try {
       await businessApi.update({
@@ -63,6 +67,7 @@ const SettingsPage = () => {
         qr_label: business.qr_label || '',
         default_tip_percent: parseFloat(business.default_tip_percent) || 0,
         country: business.country || 'OTHER',
+        country_name: business.country === 'CUSTOM' ? (business.country_name || '').trim() : null,
         tax_mode: business.tax_mode || 'none',
         tax_rate: parseFloat(business.tax_rate) || 0,
         tax_label: business.tax_label || 'Tax',
@@ -438,6 +443,7 @@ const COUNTRIES = [
   { id: 'US', label: 'Estados Unidos', hint: 'Tax se suma al cobrar' },
   { id: 'MX', label: 'México', hint: 'IVA ya incluido en el precio' },
   { id: 'OTHER', label: 'Otro país', hint: 'Precio normal, sin impuesto' },
+  { id: 'CUSTOM', label: 'Agregar país', hint: 'Escribe tu país y su impuesto' },
 ];
 const TAX_MODES = [
   { id: 'added', label: 'Se suma al cobrar' },
@@ -447,7 +453,10 @@ const TAX_MODES = [
 
 // Country + sales tax configuration
 function TaxCard({ business, setBusiness, save, saving }) {
-  const pickCountry = (id) => setBusiness({ ...business, country: id, ...(TAX_PRESETS[id] || TAX_PRESETS.OTHER), tax_suggested: false });
+  const pickCountry = (id) => {
+    if (id === 'CUSTOM' && business?.country === 'CUSTOM') return;
+    setBusiness({ ...business, country: id, ...(TAX_PRESETS[id] || TAX_PRESETS.OTHER), tax_suggested: false });
+  };
   const set = (patch) => setBusiness({ ...business, ...patch });
   const mode = business?.tax_mode || 'none';
   const example = 10 * (Number(business?.tax_rate) || 0) / 100;
@@ -465,7 +474,7 @@ function TaxCard({ business, setBusiness, save, saving }) {
       {business?.tax_suggested && (
         <p className="text-xs text-amber mb-3 font-semibold" data-testid="tax-suggested-hint">Sugerido según tu dispositivo — revisa y guarda.</p>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+      <div className="grid grid-cols-2 gap-2 mb-4">
         {COUNTRIES.map(c => (
           <button
             key={c.id}
@@ -474,12 +483,27 @@ function TaxCard({ business, setBusiness, save, saving }) {
             className={`text-left rounded-2xl border px-3 py-2.5 transition-colors ${business?.country === c.id ? 'border-primary-500/60 bg-primary-500/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
             data-testid={`tax-country-${c.id}`}
           >
-            <span className={`block text-sm font-bold ${business?.country === c.id ? 'text-primary-500' : 'text-foreground'}`}>{c.label}</span>
+            <span className={`block text-sm font-bold ${business?.country === c.id ? 'text-primary-500' : 'text-foreground'}`}>
+              {c.id === 'CUSTOM' && business?.country === 'CUSTOM' && business?.country_name ? business.country_name : c.label}
+            </span>
             <span className="block text-[11px] text-foreground/50">{c.hint}</span>
           </button>
         ))}
       </div>
       <div className="space-y-3">
+        {business?.country === 'CUSTOM' && (
+          <div>
+            <label className="text-sm font-semibold text-foreground">Nombre del país</label>
+            <Input
+              value={business?.country_name || ''}
+              onChange={(e) => set({ country_name: e.target.value })}
+              maxLength={40}
+              placeholder="Ej. Colombia"
+              className="mt-1 h-12 rounded-2xl bg-ink-800 border-white/10 text-foreground max-w-xs"
+              data-testid="tax-country-name-input"
+            />
+          </div>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {TAX_MODES.map(m => (
             <button
