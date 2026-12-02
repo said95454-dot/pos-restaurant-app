@@ -216,11 +216,9 @@ const AppLayout = () => {
 
       {/* Main */}
       <main className="flex-1 overflow-hidden flex flex-col safe-top relative z-10" data-testid="app-main">
-        <AnimatePresence mode="wait">
-          <RouteTransition key={location.pathname} pathname={location.pathname}>
-            <Outlet />
-          </RouteTransition>
-        </AnimatePresence>
+        <RouteTransition key={location.pathname} pathname={location.pathname}>
+          <Outlet />
+        </RouteTransition>
       </main>
 
       {/* Floating status indicator (mobile) */}
