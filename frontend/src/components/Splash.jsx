@@ -5,7 +5,6 @@ const Splash = ({ subtitle = 'Cargando…' }) => {
   return (
     <div className="fixed inset-0 z-50 bg-ink-950 flex items-center justify-center overflow-hidden" data-testid="splash-screen">
       <div className="aurora" />
-      <div className="grain" />
       <div className="relative z-10 flex flex-col items-center">
         <motion.div
           initial={{ scale: 0.6, opacity: 0, rotate: -30 }}

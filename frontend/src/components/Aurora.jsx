@@ -9,7 +9,7 @@ import React from 'react';
  *  4. Corner watermark glyphs (fork, knife, glass) as line-art
  *  5. Scanner line that sweeps every 15s
  *  6. Radial copper glow from top-center (warmth)
- *  7. Vignette + film grain (Apple/Rolls Royce premium feel)
+ *  7. Vignette
  */
 export const Aurora = ({ className = '' }) => (
   <div className={`absolute inset-0 overflow-hidden pointer-events-none ${className}`} data-testid="aurora-premium">
@@ -60,8 +60,6 @@ export const Aurora = ({ className = '' }) => (
     {/* Vignette to focus attention */}
     <div className="deli-vignette" />
 
-    {/* Fine grain (film texture) */}
-    <div className="grain" />
   </div>
 );
 
