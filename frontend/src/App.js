@@ -24,12 +24,14 @@ import TablesPage from "@/pages/TablesPage";
 import AppLayout from "@/components/AppLayout";
 import Splash from "@/components/Splash";
 import WelcomeSplash from "@/components/WelcomeSplash";
+import DeviceGate from "@/components/DeviceGate";
+import DeviceSetupPage from "@/pages/DeviceSetupPage";
 
 const Protected = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
   if (loading) return <Splash subtitle="Sincronizando..." />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return children;
+  return <DeviceGate>{children}</DeviceGate>;
 };
 
 const PublicOnly = ({ children }) => {
@@ -63,6 +65,8 @@ function AppRoutes() {
         <Route path="/support" element={<SupportPage />} />
         <Route path="/forgot-password" element={<PublicOnly><PageTransition><ForgotPasswordPage /></PageTransition></PublicOnly>} />
         <Route path="/reset-password" element={<PublicOnly><PageTransition><ResetPasswordPage /></PageTransition></PublicOnly>} />
+
+        <Route path="/device-setup" element={<Protected><DeviceSetupPage /></Protected>} />
 
         <Route element={<Protected><AppLayout /></Protected>}>
           <Route path="/pos" element={<POSPage />} />

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, WebSocket, WebSocketDisconnect, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, WebSocket, WebSocketDisconnect, Query, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -61,7 +61,8 @@ def decode_token(token: str) -> dict:
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Token inválido")
 
-async def get_current_restaurant(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_restaurant_identity(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Token → restaurant, without checking the device (used by device setup and /auth/me)."""
     if not credentials:
         raise HTTPException(status_code=401, detail="No autorizado")
     token = credentials.credentials
@@ -69,6 +70,13 @@ async def get_current_restaurant(credentials: HTTPAuthorizationCredentials = Dep
     restaurant = await db.restaurants.find_one({"id": payload["restaurant_id"]}, {"_id": 0, "password_hash": 0})
     if not restaurant:
         raise HTTPException(status_code=401, detail="Restaurante no encontrado")
+    return restaurant
+
+async def get_current_restaurant(request: Request, restaurant: dict = Depends(get_restaurant_identity)):
+    # iPads send X-Device-Id; a device that was disconnected (or never set up) is blocked
+    device_id = request.headers.get("x-device-id")
+    if device_id and not await db.devices.find_one({"id": device_id, "restaurant_id": restaurant["id"]}, {"_id": 1}):
+        raise HTTPException(status_code=403, detail="device_not_registered")
     return restaurant
 
 # ============= Realtime WebSocket Manager =============
@@ -504,10 +512,10 @@ async def login_restaurant(data: RestaurantLogin):
 class DeleteAccountPayload(BaseModel):
     password: str
 
-ACCOUNT_COLLECTIONS = ("orders", "kitchen_tickets", "tables", "products", "cashiers", "cash_register_closes", "business")
+ACCOUNT_COLLECTIONS = ("orders", "kitchen_tickets", "tables", "products", "cashiers", "cash_register_closes", "business", "devices")
 
 @api_router.post("/auth/restaurant/delete-account")
-async def delete_restaurant_account(data: DeleteAccountPayload, restaurant: dict = Depends(get_current_restaurant)):
+async def delete_restaurant_account(data: DeleteAccountPayload, restaurant: dict = Depends(get_restaurant_identity)):
     """Permanently deletes the restaurant account and all of its data (App Store requirement)."""
     full = await db.restaurants.find_one({"id": restaurant["id"]}, {"_id": 0, "password_hash": 1, "email": 1})
     if not full or not pwd_context.verify(data.password, full["password_hash"]):
@@ -520,8 +528,66 @@ async def delete_restaurant_account(data: DeleteAccountPayload, restaurant: dict
     await emit(rid, "account.deleted", {})
     return {"message": "Cuenta eliminada"}
 
+# ========= Devices (iPads) per account =========
+MAX_DEVICES = int(os.environ.get("MAX_DEVICES_PER_ACCOUNT", "3"))
+DEVICE_ROLES = ("pos", "kitchen", "display")
+
+class DeviceRegister(BaseModel):
+    device_id: str
+    role: str
+    name: Optional[str] = None
+
+    @validator('role')
+    def _role(cls, v):
+        if v not in DEVICE_ROLES:
+            raise ValueError("role inválido")
+        return v
+
+    @validator('device_id')
+    def _device_id(cls, v):
+        if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", v):
+            raise ValueError("device_id inválido")
+        return v
+
+async def _list_devices(restaurant_id: str):
+    return await db.devices.find({"restaurant_id": restaurant_id}, {"_id": 0}).sort("created_at", 1).to_list(100)
+
+@api_router.get("/devices")
+async def list_devices(restaurant: dict = Depends(get_restaurant_identity)):
+    return {"max": MAX_DEVICES, "devices": await _list_devices(restaurant["id"])}
+
+@api_router.post("/devices/register")
+async def register_device(data: DeviceRegister, restaurant: dict = Depends(get_restaurant_identity)):
+    rid = restaurant["id"]
+    now = datetime.utcnow()
+    name = (data.name or "").strip()[:40] or None
+    existing = await db.devices.find_one({"id": data.device_id}, {"_id": 0})
+    if existing and existing["restaurant_id"] != rid:
+        # Same iPad now signed in to another account: it leaves the old one
+        if await db.devices.count_documents({"restaurant_id": rid}) >= MAX_DEVICES:
+            raise HTTPException(status_code=409, detail="device_limit")
+        await db.devices.delete_one({"id": data.device_id})
+        await emit(existing["restaurant_id"], "device.updated", {"id": data.device_id})
+        existing = None
+    if existing:
+        await db.devices.update_one({"id": data.device_id}, {"$set": {"role": data.role, "name": name or existing.get("name"), "last_seen": now}})
+    else:
+        if await db.devices.count_documents({"restaurant_id": rid}) >= MAX_DEVICES:
+            raise HTTPException(status_code=409, detail="device_limit")
+        await db.devices.insert_one({"id": data.device_id, "restaurant_id": rid, "role": data.role, "name": name, "created_at": now, "last_seen": now})
+    await emit(rid, "device.updated", {"id": data.device_id})
+    return {"max": MAX_DEVICES, "devices": await _list_devices(rid)}
+
+@api_router.delete("/devices/{device_id}")
+async def remove_device(device_id: str, restaurant: dict = Depends(get_restaurant_identity)):
+    res = await db.devices.delete_one({"id": device_id, "restaurant_id": restaurant["id"]})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="iPad no encontrado")
+    await emit(restaurant["id"], "device.removed", {"id": device_id})
+    return {"message": "iPad desconectado"}
+
 @api_router.get("/auth/me", response_model=RestaurantResponse)
-async def get_current_restaurant_info(restaurant: dict = Depends(get_current_restaurant)):
+async def get_current_restaurant_info(restaurant: dict = Depends(get_restaurant_identity)):
     return RestaurantResponse(
         id=restaurant["id"],
         email=restaurant["email"],
@@ -1443,13 +1509,15 @@ app.include_router(api_router)
 
 # ============= WebSocket endpoint (must be on the main app to allow upgrade through /api ingress) =============
 @app.websocket("/api/ws")
-async def ws_realtime(ws: WebSocket, token: str = Query(...)):
+async def ws_realtime(ws: WebSocket, token: str = Query(...), device_id: Optional[str] = Query(None)):
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         restaurant_id = payload["restaurant_id"]
     except Exception:
         await ws.close(code=4401)
         return
+    if device_id:
+        await db.devices.update_one({"id": device_id, "restaurant_id": restaurant_id}, {"$set": {"last_seen": datetime.utcnow()}})
     await realtime.connect(restaurant_id, ws)
     try:
         while True:

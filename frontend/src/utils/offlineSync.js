@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getPendingOrders, removePendingOrder } from './offlineQueue';
+import { deviceHeaders } from '@/utils/device';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API_URL = `${BACKEND_URL}/api`;
@@ -19,6 +20,7 @@ export const syncPendingOrders = async () => {
         await axios.post(`${API_URL}/orders`, item.payload, {
           headers: {
             'Content-Type': 'application/json',
+            ...deviceHeaders(),
             ...(item.token ? { Authorization: `Bearer ${item.token}` } : {}),
           },
           timeout: 15000,

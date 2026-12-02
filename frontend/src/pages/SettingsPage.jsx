@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { businessApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { authApi } from '@/utils/api';
+import { authApi, devicesApi } from '@/utils/api';
+import { getDeviceId } from '@/utils/device';
+import { roleLabel } from '@/pages/DeviceSetupPage';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -239,6 +241,9 @@ const SettingsPage = () => {
 
             {/* Language selector */}
             <LanguageCard />
+
+            {/* iPads connected to this account */}
+            <DevicesCard />
 
             {/* Lite effects mode (per device) */}
             <LiteModeCard />
@@ -620,5 +625,69 @@ function DeleteAccountSection({ onDeleted }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+const lastSeenText = (v) => {
+  if (!v) return '—';
+  const str = String(v);
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(str) ? str : `${str}Z`).getTime()) / 60000));
+  if (mins < 2) return 'Conectado ahora';
+  if (mins < 60) return `Hace ${mins} min`;
+  if (mins < 1440) return `Hace ${Math.floor(mins / 60)} h`;
+  return `Hace ${Math.floor(mins / 1440)} días`;
+};
+
+// iPads linked to the account (max per account), with disconnect
+function DevicesCard() {
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const myId = getDeviceId();
+  const load = () => devicesApi.list().then(setData).catch(() => {});
+  useEffect(() => { load(); }, []);
+
+  const remove = async (d) => {
+    const mine = d.id === myId;
+    if (!window.confirm(mine ? '¿Desconectar ESTE iPad? Se cerrará la sesión aquí.' : `¿Desconectar "${d.name || roleLabel(d.role)}"? Ese iPad cerrará sesión.`)) return;
+    setRemoving(d.id);
+    try { await devicesApi.remove(d.id); toast.success('iPad desconectado'); load(); }
+    catch { toast.error('No se pudo desconectar'); }
+    finally { setRemoving(null); }
+  };
+
+  return (
+    <div className="glass rounded-3xl p-5" data-testid="devices-card">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 className="font-heading text-lg font-bold text-foreground">Mis iPads</h3>
+          <p className="text-sm text-foreground/50">Cada iPad tiene su uso: Caja, Cocina o Pantalla del cliente.</p>
+        </div>
+        {data && (
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-500/10 border border-primary-500/30 text-primary-500 flex-shrink-0" data-testid="devices-count">
+            {data.devices.length}/{data.max}
+          </span>
+        )}
+      </div>
+      <div className="space-y-2">
+        {(data?.devices || []).map(d => (
+          <div key={d.id} className="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 px-3 py-2.5" data-testid={`device-row-${d.id}`}>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-foreground truncate">
+                {d.name || roleLabel(d.role)}
+                {d.id === myId && <span className="ml-2 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-success/15 text-success border border-success/30">Este iPad</span>}
+              </p>
+              <p className="text-[11px] text-foreground/50">{roleLabel(d.role)} · {lastSeenText(d.last_seen)}</p>
+            </div>
+            <Button size="sm" variant="outline" disabled={removing === d.id} onClick={() => remove(d)} className="rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10" data-testid={`device-remove-${d.id}`}>
+              {removing === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Desconectar'}
+            </Button>
+          </div>
+        ))}
+      </div>
+      <Button variant="outline" onClick={() => navigate('/device-setup')} className="mt-4 h-11 rounded-2xl border-white/10" data-testid="change-this-device-role">
+        Cambiar uso de este iPad
+      </Button>
+    </div>
   );
 }

@@ -117,6 +117,8 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 - Moneda por restaurante: Business.currency (ISO), utils/currency.js formatMoney global (cache localStorage pos_currency, se aplica al cargar /business).
 - Páginas públicas /privacy y /support (ES/EN, contacto said95454@gmail.com), enlaces en Login.
 - Borrar cuenta desde la app: POST /api/auth/restaurant/delete-account {password} borra restaurante + orders, kitchen_tickets, tables, products, cashiers, cash_register_closes, business, password_resets. UI: Configuración → Cuenta → "Borrar mi cuenta" (contraseña + escribir BORRAR).
+- iPads por cuenta: colección devices {id, restaurant_id, role pos|kitchen|display, name, last_seen}. Máx 3 (env MAX_DEVICES_PER_ACCOUNT). Header X-Device-Id en todas las llamadas (api.js, KDS axios, offlineSync, WS ?device_id). Dispositivo no registrado → 403 device_not_registered → /device-setup. Sin header = permitido (curl/tests). DeviceGate bloquea Cocina/Pantalla en su pantalla; candado pide contraseña para cambiar. Configuración → Mis iPads (lista, desconectar). Evento WS device.removed cierra sesión en ese iPad.
+- OJO pruebas: cada navegador nuevo ocupa 1 de 3 lugares; probar con demo@restaurant.com y limpiar /api/devices después.
 - Preferencia del usuario: NO usar testing agent salvo que lo pida (ver memory/user_preferences.md).
 
 ### Implementado en v2.13 (Jun 2026)

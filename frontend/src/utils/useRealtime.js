@@ -2,6 +2,7 @@
 // for the rest of the app to consume. Single shared connection per session.
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { getDeviceId } from '@/utils/device';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -40,7 +41,7 @@ export const useRealtime = () => {
     if (!token) return;
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) return;
     closedByUs.current = false;
-    const url = `${toWsUrl(BACKEND_URL)}/api/ws?token=${encodeURIComponent(token)}`;
+    const url = `${toWsUrl(BACKEND_URL)}/api/ws?token=${encodeURIComponent(token)}&device_id=${encodeURIComponent(getDeviceId())}`;
     let ws;
     try { ws = new WebSocket(url); } catch { return; }
     wsRef.current = ws;

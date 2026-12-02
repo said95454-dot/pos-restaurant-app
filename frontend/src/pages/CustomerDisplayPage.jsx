@@ -8,6 +8,7 @@ import { businessApi } from '@/utils/api';
 import { useRealtime, onRealtime } from '@/utils/useRealtime';
 import Aurora from '@/components/Aurora';
 import { formatMoney } from '@/utils/currency';
+import { ChangeDeviceRoleButton } from '@/components/DeviceGate';
 
 
 const PAYMENT_ICONS = {
@@ -466,6 +467,7 @@ const CustomerDisplayPage = () => {
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-ink-800 flex flex-col" data-testid="customer-display-page">
+      <ChangeDeviceRoleButton className="absolute bottom-3 left-3 z-50 opacity-30 hover:opacity-100" />
       <Aurora />
       <AnimatePresence mode="wait">
         {lastOrder ? (

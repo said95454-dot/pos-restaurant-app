@@ -4,6 +4,8 @@ import { ChefHat, Clock, CheckCircle2, Flame, PlayCircle, Undo2, ArrowRight, Bel
 import axios from 'axios';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { deviceHeaders } from '@/utils/device';
+import { ChangeDeviceRoleButton } from '@/components/DeviceGate';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRealtime, onRealtime } from '@/utils/useRealtime';
 import { Button } from '@/components/ui/button';
@@ -43,7 +45,7 @@ const COLORS = {
 
 const authHeaders = () => {
   const t = localStorage.getItem('token');
-  return t ? { Authorization: `Bearer ${t}` } : {};
+  return t ? { Authorization: `Bearer ${t}`, ...deviceHeaders() } : deviceHeaders();
 };
 
 // Beep sound on new order — Web Audio API, no external file
@@ -307,6 +309,7 @@ const KitchenDisplayPage = () => {
             {soundOn ? <PlayCircle className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
             {soundOn ? t('kds.sound_on') : t('kds.sound_off')}
           </button>
+          <ChangeDeviceRoleButton className="h-10 w-10" />
           <div className="hidden md:flex items-center gap-1 h-10 px-3 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-foreground/60">
             <span className="font-mono">{orders.length}</span> {t('kds.pending')}
           </div>

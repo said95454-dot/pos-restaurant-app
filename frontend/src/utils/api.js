@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { setCurrency } from '@/utils/currency';
+import { getDeviceId, clearDeviceRole } from '@/utils/device';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API_URL = `${BACKEND_URL}/api`;
@@ -12,6 +13,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['X-Device-Id'] = getDeviceId();
   return config;
 });
 
@@ -23,6 +25,11 @@ api.interceptors.response.use(
       localStorage.removeItem('restaurant');
       localStorage.removeItem('cashier');
       if (window.location.pathname !== '/login') window.location.href = '/login';
+    }
+    // This iPad was disconnected by the owner (or never set up) → choose its role again
+    if (error.response?.status === 403 && error.response?.data?.detail === 'device_not_registered') {
+      clearDeviceRole();
+      if (window.location.pathname !== '/device-setup') window.location.href = '/device-setup';
     }
     return Promise.reject(error);
   }
@@ -110,3 +117,9 @@ export const tablesApi = {
 };
 
 export default api;
+
+export const devicesApi = {
+  list: async () => (await api.get('/devices')).data,
+  register: async (data) => (await api.post('/devices/register', data)).data,
+  remove: async (id) => (await api.delete(`/devices/${id}`)).data,
+};
