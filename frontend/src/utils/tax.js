@@ -1,7 +1,6 @@
 // Country presets: how each market charges sales tax at a restaurant
 export const TAX_PRESETS = {
   US: { tax_mode: 'added', tax_rate: 9, tax_label: 'Tax' },
-  EC: { tax_mode: 'added', tax_rate: 15, tax_label: 'IVA' },
   MX: { tax_mode: 'included', tax_rate: 16, tax_label: 'IVA' },
   OTHER: { tax_mode: 'none', tax_rate: 0, tax_label: 'Tax' },
 };
@@ -10,7 +9,6 @@ export const TAX_PRESETS = {
 export const guessCountry = () => {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   const lang = navigator.language || '';
-  if (tz === 'America/Guayaquil' || tz === 'Pacific/Galapagos' || /-EC$/i.test(lang)) return 'EC';
   if (/^America\/(Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Tijuana)$/.test(tz) || /-MX$/i.test(lang)) return 'MX';
   if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise)|^Pacific\/Honolulu|^America\/(Indiana|Kentucky|North_Dakota)\//.test(tz) || /-US$/i.test(lang)) return 'US';
   return 'OTHER';

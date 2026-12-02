@@ -436,7 +436,6 @@ function LiteModeCard() {
 
 const COUNTRIES = [
   { id: 'US', label: 'Estados Unidos', hint: 'Tax se suma al cobrar' },
-  { id: 'EC', label: 'Ecuador', hint: 'IVA se suma al cobrar' },
   { id: 'MX', label: 'México', hint: 'IVA ya incluido en el precio' },
   { id: 'OTHER', label: 'Otro país', hint: 'Precio normal, sin impuesto' },
 ];
@@ -448,7 +447,7 @@ const TAX_MODES = [
 
 // Country + sales tax configuration
 function TaxCard({ business, setBusiness, save, saving }) {
-  const pickCountry = (id) => setBusiness({ ...business, country: id, ...TAX_PRESETS[id], tax_suggested: false });
+  const pickCountry = (id) => setBusiness({ ...business, country: id, ...(TAX_PRESETS[id] || TAX_PRESETS.OTHER), tax_suggested: false });
   const set = (patch) => setBusiness({ ...business, ...patch });
   const mode = business?.tax_mode || 'none';
   const example = 10 * (Number(business?.tax_rate) || 0) / 100;
@@ -466,7 +465,7 @@ function TaxCard({ business, setBusiness, save, saving }) {
       {business?.tax_suggested && (
         <p className="text-xs text-amber mb-3 font-semibold" data-testid="tax-suggested-hint">Sugerido según tu dispositivo — revisa y guarda.</p>
       )}
-      <div className="grid grid-cols-2 gap-2 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
         {COUNTRIES.map(c => (
           <button
             key={c.id}
