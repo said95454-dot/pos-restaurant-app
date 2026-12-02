@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { computeTax } from '@/utils/tax';
 import { productsApi, ordersApi, businessApi, tablesApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,17 @@ import { enqueueOrder } from '@/utils/offlineQueue';
 import { onRealtime, sendRealtime } from '@/utils/useRealtime';
 
 const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+const TaxLine = ({ info, className = 'text-xs', testId = 'checkout-tax' }) => {
+  if (info.mode === 'none' || !info.tax) return null;
+  const included = info.mode === 'included';
+  return (
+    <div className={`flex items-center justify-between ${className} ${included ? 'text-foreground/50' : 'text-amber'}`} data-testid={`${testId}-line`}>
+      <span className="font-bold">{included ? `${info.label} ${info.rate}% (incl.)` : `+ ${info.label} ${info.rate}%`}</span>
+      <span className="font-mono font-bold" data-testid={testId}>{formatMoney(info.tax)}</span>
+    </div>
+  );
+};
 
 const TicketSaveStatus = ({ state }) => {
   const { t } = useTranslation();
@@ -188,7 +200,8 @@ const POSContent = () => {
     if (tipMode === 'percent') return Math.round(subtotal * (Number(tipPercent) || 0)) / 100;
     return Math.max(0, parseFloat(tipCustom) || 0);
   }, [tipMode, tipPercent, tipCustom, subtotal]);
-  const total = useMemo(() => subtotal + tip, [subtotal, tip]);
+  const taxInfo = useMemo(() => computeTax(subtotal, business), [subtotal, business]);
+  const total = useMemo(() => Math.round((subtotal + taxInfo.extra + tip) * 100) / 100, [subtotal, taxInfo, tip]);
   const change = useMemo(() => Math.max(0, (parseFloat(amountReceived) || 0) - total), [amountReceived, total]);
 
   // Broadcast cart preview to the customer display screen(s) in real-time
@@ -207,6 +220,10 @@ const POSContent = () => {
       })),
       subtotal,
       tip,
+      tax: taxInfo.tax,
+      tax_mode: taxInfo.mode,
+      tax_rate: taxInfo.rate,
+      tax_label: taxInfo.label,
       total,
       payment_method: paymentMethod,
       cashier_name: cashier?.name || null,
@@ -221,7 +238,7 @@ const POSContent = () => {
     }, 120) : null;
 
     return () => { if (cartTimer) clearTimeout(cartTimer); };
-  }, [cart, subtotal, tip, total, customer, paymentMethod, amountReceived, cashier, showCheckout, activeTable]);
+  }, [cart, subtotal, tip, taxInfo, total, customer, paymentMethod, amountReceived, cashier, showCheckout, activeTable]);
 
   // Persist the open table ticket (eat first, pay later) — debounced, flushed on exit
   useEffect(() => {
@@ -306,6 +323,10 @@ const POSContent = () => {
       })),
       subtotal,
       tip,
+      tax: taxInfo.tax,
+      tax_rate: taxInfo.rate,
+      tax_mode: taxInfo.mode,
+      tax_label: taxInfo.label,
       total,
       payment_method: paymentMethod,
       amount_received: paymentMethod === 'cash' ? parseFloat(amountReceived) : null,
@@ -328,6 +349,9 @@ const POSContent = () => {
         customer_name: orderForReceipt.customer_name,
         subtotal: orderForReceipt.subtotal,
         tip: orderForReceipt.tip,
+        tax: orderForReceipt.tax,
+        tax_mode: orderForReceipt.tax_mode,
+        tax_label: orderForReceipt.tax_label,
         total: orderForReceipt.total,
         payment_method: orderForReceipt.payment_method,
         amount_received: orderForReceipt.amount_received,
@@ -528,7 +552,7 @@ const POSContent = () => {
 
       {/* Cart Sidebar (desktop) */}
       <aside className="hidden lg:flex flex-col w-96 glass-strong border-l border-white/5 relative z-10">
-        <CartContent cart={cart} updateQty={updateQty} removeItem={removeItem} clearCart={clearCart} total={total} onCheckout={() => setShowCheckout(true)} cashier={cashier} />
+        <CartContent cart={cart} updateQty={updateQty} removeItem={removeItem} clearCart={clearCart} total={total} taxInfo={taxInfo} onCheckout={() => setShowCheckout(true)} cashier={cashier} />
       </aside>
 
       {/* Mobile cart bar */}
@@ -563,7 +587,7 @@ const POSContent = () => {
             <DialogTitle>{t('pos.cart')}</DialogTitle>
             <DialogDescription>{t('pos.current_order')}</DialogDescription>
           </DialogHeader>
-          <CartContent cart={cart} updateQty={updateQty} removeItem={removeItem} clearCart={clearCart} total={total} onCheckout={() => { setShowCart(false); setShowCheckout(true); }} cashier={cashier} />
+          <CartContent cart={cart} updateQty={updateQty} removeItem={removeItem} clearCart={clearCart} total={total} taxInfo={taxInfo} onCheckout={() => { setShowCart(false); setShowCheckout(true); }} cashier={cashier} />
         </DialogContent>
       </Dialog>
 
@@ -726,6 +750,7 @@ const POSContent = () => {
                 <span>{t('common.subtotal')}</span>
                 <span className="font-mono font-bold text-foreground" data-testid="checkout-subtotal">{formatMoney(subtotal)}</span>
               </div>
+              <TaxLine info={taxInfo} />
               <div className="flex items-center justify-between text-xs">
                 <span className="text-success font-bold">+ {t('common.tip')}</span>
                 <span className="font-mono font-bold text-success" data-testid="checkout-tip">{formatMoney(tip)}</span>
@@ -860,7 +885,7 @@ const EmptyState = ({ empty }) => (
   </div>
 );
 
-const CartContent = ({ cart, updateQty, removeItem, clearCart, total, onCheckout, cashier }) => {
+const CartContent = ({ cart, updateQty, removeItem, clearCart, total, taxInfo, onCheckout, cashier }) => {
   const { t } = useTranslation();
   return (
   <div className="flex flex-col h-full" data-testid="cart-content">
@@ -933,6 +958,7 @@ const CartContent = ({ cart, updateQty, removeItem, clearCart, total, onCheckout
       </AnimatePresence>
     </div>
     <div className="px-5 py-4 pb-24 lg:pb-20 border-t border-white/5 space-y-3 bg-ink-900/80 safe-bottom">
+      {taxInfo && <TaxLine info={taxInfo} testId="cart-tax" />}
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-bold tracking-widest uppercase text-foreground/40">{t('common.total')}</span>
         <span className="font-mono font-black text-3xl text-primary-500 text-glow-cyan" data-testid="cart-total">

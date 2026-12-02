@@ -110,6 +110,11 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 
 ## Backlog (siguiente)
 
+### Implementado en v2.14 (Dic 2026) — Pulido para lanzamiento + Impuestos
+- Impuestos por país: Business.country/tax_mode(added|included|none)/tax_rate/tax_label. Presets: US 9% sumado, EC 15% IVA sumado, MX 16% IVA incluido, OTHER sin impuesto. País sugerido por zona horaria/idioma del dispositivo (se guarda al tocar Guardar). Order guarda tax/tax_rate/tax_mode/tax_label; propina sobre subtotal sin impuesto. Visible en cobro, carrito, ticket, pantalla cliente, estadísticas (total_tax), corte de caja y CSV.
+- UI: colores más saturados, sin granulado, paneles tipo espejo, nitidez de texto, cartel de bienvenida (sin nombre al registrarse), transiciones de sección suaves e instantáneas, selector del menú rápido, Modo de efectos ligeros (por dispositivo, localStorage pos_lite_fx).
+- Preferencia del usuario: NO usar testing agent salvo que lo pida (ver memory/user_preferences.md).
+
 ### Implementado en v2.13 (Jun 2026)
 - ✅ **Mover Mesa**: `PUT /api/tables/{id}/move {target_table_id}` — solo a mesas libres/reservadas; mueve mesero, hora de apertura, ticket, estado de cocina y renombra las rondas del KDS. Botón `table-move-{id}` + modal `move-table-modal` en /tables.
 - ✅ **Tiempo por Mesa**: tarjeta muestra "Abierta" y "Último pedido · hace X" (sin colores, por elección del usuario). Nuevo campo `Table.last_order_at` (se actualiza cuando se mandan productos nuevos a cocina). Fechas UTC sin zona → frontend agrega `Z`.

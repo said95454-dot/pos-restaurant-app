@@ -210,6 +210,12 @@ const CartScreen = ({ cart, business }) => {
             <span>{t('common.subtotal')}</span>
             <span className="font-mono font-bold" data-testid="display-subtotal">{formatMoney(cart?.subtotal)}</span>
           </div>
+          {(cart?.tax || 0) > 0 && (
+            <div className={`flex items-center justify-between text-base ${cart.tax_mode === 'included' ? 'text-foreground/50' : 'text-amber'}`} data-testid="display-tax-line">
+              <span className="font-bold">{cart.tax_mode === 'included' ? `${cart.tax_label} ${cart.tax_rate}% (incl.)` : `+ ${cart.tax_label} ${cart.tax_rate}%`}</span>
+              <span className="font-mono font-bold" data-testid="display-tax">{formatMoney(cart.tax)}</span>
+            </div>
+          )}
           {(cart?.tip || 0) > 0 && (
             <motion.div
               initial={{ opacity: 0, y: 6 }}

@@ -125,6 +125,7 @@ const CloseDetail = ({ close }) => (
     <Mini label="Efectivo esperado" value={formatMoney(close.expected_cash)} />
     <Mini label="Efectivo real" value={formatMoney(close.actual_cash)} />
     <Mini label="Diferencia" value={formatMoney(close.difference)} accent={Math.abs(close.difference) < 0.01 ? 'success' : (close.difference < 0 ? 'destructive' : 'warning')} />
+    {(close.total_tax || 0) > 0 && <Mini label="Impuestos" value={formatMoney(close.total_tax)} />}
   </div>
 );
 
@@ -169,6 +170,8 @@ const CloseModal = ({ open, onClose, stats, cashier, restaurant, onDone }) => {
         cash_sales: stats.cash_sales,
         card_sales: stats.card_sales,
         transfer_sales: stats.transfer_sales,
+        total_tax: stats.total_tax || 0,
+        total_tips: stats.total_tips || 0,
         initial_cash: initialNum,
         actual_cash: actualNum,
         notes,
@@ -208,6 +211,8 @@ const CloseModal = ({ open, onClose, stats, cashier, restaurant, onDone }) => {
             <Mini label="Ventas totales" value={formatMoney(stats.total_sales)} accent="primary" />
             <Mini label="Efectivo" value={formatMoney(stats.cash_sales)} />
             <Mini label="Tarjeta" value={formatMoney(stats.card_sales)} />
+            {(stats.total_tax || 0) > 0 && <Mini label="Impuestos" value={formatMoney(stats.total_tax)} />}
+            {(stats.total_tips || 0) > 0 && <Mini label="Propinas" value={formatMoney(stats.total_tips)} />}
           </div>
           <div>
             <label className="text-sm font-semibold text-foreground">Fondo inicial (efectivo en caja al abrir)</label>

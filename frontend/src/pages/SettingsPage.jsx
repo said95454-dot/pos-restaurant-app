@@ -3,13 +3,14 @@ import { businessApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Upload, X, Save, LogOut, Smartphone, QrCode, ExternalLink, Copy, Volume2, VolumeX, Percent, Languages, Zap } from 'lucide-react';
+import { Loader2, Upload, X, Save, LogOut, Smartphone, QrCode, ExternalLink, Copy, Volume2, VolumeX, Percent, Languages, Zap, Landmark } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { QRCodeCanvas } from 'qrcode.react';
 import { getMuted, setMuted, playCheckout } from '@/utils/sound';
 import { getLiteMode, setLiteMode } from '@/utils/liteMode';
+import { TAX_PRESETS, guessCountry } from '@/utils/tax';
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -28,7 +29,15 @@ const SettingsPage = () => {
 
   const load = async () => {
     setLoading(true);
-    try { setBusiness(await businessApi.get()); }
+    try {
+      const b = await businessApi.get();
+      // First time: suggest country + tax from the device (saved only when the owner taps Save)
+      if (!b.country) {
+        const c = guessCountry();
+        Object.assign(b, { country: c, ...TAX_PRESETS[c], tax_suggested: true });
+      }
+      setBusiness(b);
+    }
     catch { toast.error('Error al cargar'); }
     finally { setLoading(false); }
   };
@@ -53,7 +62,12 @@ const SettingsPage = () => {
         qr_url: business.qr_url || '',
         qr_label: business.qr_label || '',
         default_tip_percent: parseFloat(business.default_tip_percent) || 0,
+        country: business.country || 'OTHER',
+        tax_mode: business.tax_mode || 'none',
+        tax_rate: parseFloat(business.tax_rate) || 0,
+        tax_label: business.tax_label || 'Tax',
       });
+      setBusiness(b => ({ ...b, tax_suggested: false }));
       toast.success('Cambios guardados');
     } catch { toast.error('Error al guardar'); }
     finally { setSaving(false); }
@@ -218,6 +232,9 @@ const SettingsPage = () => {
 
             {/* Lite effects mode (per device) */}
             <LiteModeCard />
+
+            {/* Taxes by country */}
+            <TaxCard business={business} setBusiness={setBusiness} save={save} saving={saving} />
 
             {/* Tips configuration */}
             <div className="glass rounded-3xl p-5" data-testid="tips-config-card">
@@ -412,6 +429,92 @@ function LiteModeCard() {
         >
           <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-6' : ''}`} />
         </button>
+      </div>
+    </div>
+  );
+}
+
+const COUNTRIES = [
+  { id: 'US', label: 'Estados Unidos', hint: 'Tax se suma al cobrar' },
+  { id: 'EC', label: 'Ecuador', hint: 'IVA se suma al cobrar' },
+  { id: 'MX', label: 'México', hint: 'IVA ya incluido en el precio' },
+  { id: 'OTHER', label: 'Otro país', hint: 'Precio normal, sin impuesto' },
+];
+const TAX_MODES = [
+  { id: 'added', label: 'Se suma al cobrar' },
+  { id: 'included', label: 'Ya incluido en el precio' },
+  { id: 'none', label: 'Sin impuesto' },
+];
+
+// Country + sales tax configuration
+function TaxCard({ business, setBusiness, save, saving }) {
+  const pickCountry = (id) => setBusiness({ ...business, country: id, ...TAX_PRESETS[id], tax_suggested: false });
+  const set = (patch) => setBusiness({ ...business, ...patch });
+  const mode = business?.tax_mode || 'none';
+  const example = 10 * (Number(business?.tax_rate) || 0) / 100;
+  return (
+    <div className="glass rounded-3xl p-5" data-testid="tax-config-card">
+      <div className="flex items-start gap-3 mb-4">
+        <div className="h-10 w-10 rounded-2xl bg-primary-500/15 border border-primary-500/30 text-primary-500 flex items-center justify-center flex-shrink-0">
+          <Landmark className="h-5 w-5" />
+        </div>
+        <div>
+          <h3 className="font-heading text-lg font-bold text-foreground">País e impuestos</h3>
+          <p className="text-sm text-foreground/50">El país define cómo se cobra el impuesto. Puedes ajustar el porcentaje a tu ciudad.</p>
+        </div>
+      </div>
+      {business?.tax_suggested && (
+        <p className="text-xs text-amber mb-3 font-semibold" data-testid="tax-suggested-hint">Sugerido según tu dispositivo — revisa y guarda.</p>
+      )}
+      <div className="grid grid-cols-2 gap-2 mb-4">
+        {COUNTRIES.map(c => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => pickCountry(c.id)}
+            className={`text-left rounded-2xl border px-3 py-2.5 transition-colors ${business?.country === c.id ? 'border-primary-500/60 bg-primary-500/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
+            data-testid={`tax-country-${c.id}`}
+          >
+            <span className={`block text-sm font-bold ${business?.country === c.id ? 'text-primary-500' : 'text-foreground'}`}>{c.label}</span>
+            <span className="block text-[11px] text-foreground/50">{c.hint}</span>
+          </button>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-1.5">
+          {TAX_MODES.map(m => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => set({ tax_mode: m.id })}
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-colors ${mode === m.id ? 'border-primary-500/60 bg-primary-500/15 text-primary-500' : 'border-white/10 bg-white/5 text-foreground/70 hover:bg-white/10'}`}
+              data-testid={`tax-mode-${m.id}`}
+            >{m.label}</button>
+          ))}
+        </div>
+        {mode !== 'none' && (
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="text-sm font-semibold text-foreground">Porcentaje</label>
+              <div className="flex items-center gap-2">
+                <Input type="number" min={0} max={50} step={0.001} value={business?.tax_rate ?? 0} onChange={(e) => set({ tax_rate: e.target.value })} className="mt-1 h-12 rounded-2xl bg-ink-800 border-white/10 text-foreground w-32" data-testid="tax-rate-input" />
+                <span className="text-foreground/60 font-semibold">%</span>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-semibold text-foreground">Nombre en el ticket</label>
+              <Input value={business?.tax_label || ''} onChange={(e) => set({ tax_label: e.target.value })} maxLength={12} className="mt-1 h-12 rounded-2xl bg-ink-800 border-white/10 text-foreground w-36" data-testid="tax-label-input" />
+            </div>
+          </div>
+        )}
+        <p className="text-xs text-foreground/50" data-testid="tax-example">
+          {mode === 'added' && `Ejemplo: consumo $10.00 + ${business?.tax_label || 'Tax'} $${example.toFixed(2)} = $${(10 + example).toFixed(2)}`}
+          {mode === 'included' && `Ejemplo: precio $10.00 (incluye ${business?.tax_label || 'IVA'} $${(10 - 10 / (1 + (Number(business?.tax_rate) || 0) / 100)).toFixed(2)}) — el total no cambia`}
+          {mode === 'none' && 'Se cobra el precio tal cual, sin impuesto.'}
+        </p>
+        <Button onClick={save} className="h-12 rounded-2xl bg-primary-500 hover:bg-primary-500/90 text-ink-950 font-bold px-5" disabled={saving} data-testid="save-tax-button">
+          Guardar impuestos
+        </Button>
       </div>
     </div>
   );

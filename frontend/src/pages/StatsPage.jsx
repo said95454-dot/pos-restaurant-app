@@ -60,6 +60,7 @@ const StatsPage = () => {
       tarjeta: d.card_sales?.toFixed(2),
       transferencia: d.transfer_sales?.toFixed(2),
       propinas: (d.total_tips ?? 0).toFixed(2),
+      impuestos: (d.total_tax ?? 0).toFixed(2),
     }));
     downloadCsv(`reporte_${rangeStart}_${rangeEnd}.csv`, rows);
     toast.success('CSV descargado');
@@ -114,6 +115,10 @@ const StatsPage = () => {
                   </span>
                 </div>
                 <p className="text-xs text-foreground/40">Promedio por orden: <span className="font-mono font-bold text-foreground/70">{formatMoney(daily?.total_orders ? (daily.total_tips || 0) / daily.total_orders : 0)}</span></p>
+                <p className="text-xs text-foreground/40 mt-2 pt-2 border-t border-white/5" data-testid="stat-total-tax">
+                  Impuestos cobrados del día: <span className="font-mono font-bold text-amber">{formatMoney(daily?.total_tax || 0)}</span>
+                  <span className="block text-[10px] text-foreground/30">Ventas sin impuestos: {formatMoney((daily?.total_sales || 0) - (daily?.total_tax || 0) - (daily?.total_tips || 0))}</span>
+                </p>
               </div>
 
               <div className="glass rounded-3xl p-5" data-testid="cashier-tip-ranking">

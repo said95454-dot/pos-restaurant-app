@@ -65,17 +65,23 @@ const Receipt = React.forwardRef(({ order, business, restaurant }, ref) => {
         </div>
       ))}
       <div className="print-divider" />
+      {((order.tip || 0) > 0 || (order.tax || 0) > 0) && (
+        <div className="print-row print-small">
+          <span>Subtotal:</span>
+          <span>{formatMoney(order.subtotal ?? (order.total - (order.tip || 0)))}</span>
+        </div>
+      )}
+      {(order.tax || 0) > 0 && (
+        <div className="print-row print-small">
+          <span>{order.tax_label || 'Tax'} {order.tax_rate ? `${order.tax_rate}%` : ''}{order.tax_mode === 'included' ? ' (incluido)' : ''}:</span>
+          <span>{formatMoney(order.tax)}</span>
+        </div>
+      )}
       {(order.tip || 0) > 0 && (
-        <>
-          <div className="print-row print-small">
-            <span>Subtotal:</span>
-            <span>{formatMoney(order.subtotal ?? (order.total - (order.tip || 0)))}</span>
-          </div>
-          <div className="print-row print-small print-bold">
-            <span>Propina:</span>
-            <span>{formatMoney(order.tip)}</span>
-          </div>
-        </>
+        <div className="print-row print-small print-bold">
+          <span>Propina:</span>
+          <span>{formatMoney(order.tip)}</span>
+        </div>
       )}
       <div className="print-row print-large print-bold">
         <span>TOTAL</span>

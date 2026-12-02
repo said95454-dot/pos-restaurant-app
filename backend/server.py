@@ -177,6 +177,10 @@ class Business(BaseModel):
     qr_url: Optional[str] = None
     qr_label: Optional[str] = None
     default_tip_percent: float = 0.0  # propina sugerida global
+    country: Optional[str] = None  # US | MX | EC | OTHER
+    tax_mode: str = "none"  # added (USA/EC: se suma al cobrar) | included (MX: ya incluido) | none
+    tax_rate: float = 0.0
+    tax_label: str = "Tax"
 
 class BusinessUpdate(BaseModel):
     name: Optional[str] = None
@@ -185,6 +189,22 @@ class BusinessUpdate(BaseModel):
     qr_url: Optional[str] = None
     qr_label: Optional[str] = None
     default_tip_percent: Optional[float] = None
+    country: Optional[str] = None
+    tax_mode: Optional[str] = None
+    tax_rate: Optional[float] = None
+    tax_label: Optional[str] = None
+
+    @validator('tax_mode')
+    def _tax_mode(cls, v):
+        if v is not None and v not in ("added", "included", "none"):
+            raise ValueError("tax_mode inválido")
+        return v
+
+    @validator('tax_rate')
+    def _tax_rate(cls, v):
+        if v is not None and not (0 <= v <= 50):
+            raise ValueError("tax_rate debe estar entre 0 y 50")
+        return v
 
 # Product Models
 class Product(BaseModel):
@@ -225,6 +245,10 @@ class Order(BaseModel):
     items: List[OrderItem]
     subtotal: float = 0.0  # suma de items antes de propina
     tip: float = 0.0  # propina
+    tax: float = 0.0  # impuesto (sumado si tax_mode=added, informativo si included)
+    tax_rate: float = 0.0
+    tax_mode: str = "none"
+    tax_label: Optional[str] = None
     total: float
     payment_method: str  # "cash", "card", "transfer"
     amount_received: Optional[float] = None  # Monto recibido (para efectivo)
@@ -244,6 +268,10 @@ class OrderCreate(BaseModel):
     items: List[OrderItem]
     subtotal: Optional[float] = None
     tip: float = 0.0
+    tax: float = 0.0
+    tax_rate: float = 0.0
+    tax_mode: str = "none"
+    tax_label: Optional[str] = None
     total: float
     payment_method: str
     amount_received: Optional[float] = None  # Monto recibido (para efectivo)
@@ -363,6 +391,7 @@ class DailySales(BaseModel):
     card_sales: float
     transfer_sales: float
     total_tips: float = 0.0
+    total_tax: float = 0.0
 
 # Cash Register Close (Corte de Caja) Model
 class CashRegisterClose(BaseModel):
@@ -374,6 +403,8 @@ class CashRegisterClose(BaseModel):
     cash_sales: float
     card_sales: float
     transfer_sales: float
+    total_tax: float = 0.0
+    total_tips: float = 0.0
     initial_cash: float = 0.0  # Fondo de caja inicial
     expected_cash: float = 0.0  # Efectivo esperado (inicial + ventas en efectivo)
     actual_cash: float = 0.0  # Efectivo real contado
@@ -388,6 +419,8 @@ class CashRegisterCloseCreate(BaseModel):
     cash_sales: float
     card_sales: float
     transfer_sales: float
+    total_tax: float = 0.0
+    total_tips: float = 0.0
     initial_cash: float = 0.0
     actual_cash: float = 0.0
     notes: str = ""
@@ -680,7 +713,8 @@ async def create_order(order: OrderCreate, restaurant: dict = Depends(get_curren
     order_data = order.dict()
     # Fallback: legacy clients (offline-queued before tips feature) may omit subtotal — derive it
     if order_data.get("subtotal") in (None, 0, 0.0):
-        order_data["subtotal"] = float(order_data.get("total", 0)) - float(order_data.get("tip", 0) or 0)
+        added_tax = float(order_data.get("tax", 0) or 0) if order_data.get("tax_mode") == "added" else 0.0
+        order_data["subtotal"] = float(order_data.get("total", 0)) - float(order_data.get("tip", 0) or 0) - added_tax
     table = None
     if order_data.get("table_id"):
         async with _table_lock(order_data["table_id"]):
@@ -710,6 +744,9 @@ async def create_order(order: OrderCreate, restaurant: dict = Depends(get_curren
         "customer_name": new_order.customer_name,
         "total": new_order.total,
         "tip": new_order.tip,
+        "tax": new_order.tax,
+        "tax_mode": new_order.tax_mode,
+        "tax_label": new_order.tax_label,
         "subtotal": new_order.subtotal,
         "payment_method": new_order.payment_method,
         "amount_received": new_order.amount_received,
@@ -807,6 +844,7 @@ async def get_daily_sales(restaurant: dict = Depends(get_current_restaurant), da
     card_sales = sum(order["total"] for order in orders if order["payment_method"] == "card")
     transfer_sales = sum(order["total"] for order in orders if order["payment_method"] == "transfer")
     total_tips = sum(order.get("tip", 0) or 0 for order in orders)
+    total_tax = sum(order.get("tax", 0) or 0 for order in orders)
     
     return DailySales(
         date=date_str,
@@ -815,7 +853,8 @@ async def get_daily_sales(restaurant: dict = Depends(get_current_restaurant), da
         cash_sales=cash_sales,
         card_sales=card_sales,
         transfer_sales=transfer_sales,
-        total_tips=total_tips
+        total_tips=total_tips,
+        total_tax=total_tax
     )
 
 @api_router.get("/stats/range")
@@ -837,12 +876,14 @@ async def get_sales_range(start_date: str, end_date: str, restaurant: dict = Dep
                 "cash_sales": 0.0,
                 "card_sales": 0.0,
                 "transfer_sales": 0.0,
-                "total_tips": 0.0
+                "total_tips": 0.0,
+                "total_tax": 0.0
             }
         
         daily_stats[order_date]["total_orders"] += 1
         daily_stats[order_date]["total_sales"] += order["total"]
         daily_stats[order_date]["total_tips"] += (order.get("tip", 0) or 0)
+        daily_stats[order_date]["total_tax"] += (order.get("tax", 0) or 0)
         
         if order["payment_method"] == "cash":
             daily_stats[order_date]["cash_sales"] += order["total"]
@@ -1058,6 +1099,7 @@ async def get_cashier_sales(cashier_id: str, restaurant: dict = Depends(get_curr
     
     total_sales = sum(o.get("total", 0) for o in orders)
     total_tips = sum((o.get("tip", 0) or 0) for o in orders)
+    total_tax = sum((o.get("tax", 0) or 0) for o in orders)
     total_orders = len(orders)
     
     return {
@@ -1065,6 +1107,7 @@ async def get_cashier_sales(cashier_id: str, restaurant: dict = Depends(get_curr
         "total_orders": total_orders,
         "total_sales": total_sales,
         "total_tips": total_tips,
+        "total_tax": total_tax,
         "orders": orders
     }
 

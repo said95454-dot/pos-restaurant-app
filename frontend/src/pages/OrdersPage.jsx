@@ -54,6 +54,7 @@ const OrdersPage = () => {
       cajero: o.cashier_name || '',
       items: o.items?.map(it => `${it.quantity}x ${it.product_name}`).join(' | '),
       subtotal: (o.subtotal ?? (o.total - (o.tip || 0)))?.toFixed(2),
+      impuesto: (o.tax || 0).toFixed(2),
       propina: (o.tip || 0).toFixed(2),
       total: o.total?.toFixed(2),
       metodo_pago: PM_LABELS[o.payment_method] || o.payment_method,
