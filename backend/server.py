@@ -501,6 +501,25 @@ async def login_restaurant(data: RestaurantLogin):
         restaurant_name=restaurant["restaurant_name"]
     )
 
+class DeleteAccountPayload(BaseModel):
+    password: str
+
+ACCOUNT_COLLECTIONS = ("orders", "kitchen_tickets", "tables", "products", "cashiers", "cash_register_closes", "business")
+
+@api_router.post("/auth/restaurant/delete-account")
+async def delete_restaurant_account(data: DeleteAccountPayload, restaurant: dict = Depends(get_current_restaurant)):
+    """Permanently deletes the restaurant account and all of its data (App Store requirement)."""
+    full = await db.restaurants.find_one({"id": restaurant["id"]}, {"_id": 0, "password_hash": 1, "email": 1})
+    if not full or not pwd_context.verify(data.password, full["password_hash"]):
+        raise HTTPException(status_code=401, detail="Contraseña incorrecta")
+    rid = restaurant["id"]
+    for name in ACCOUNT_COLLECTIONS:
+        await db[name].delete_many({"restaurant_id": rid})
+    await db.password_resets.delete_many({"$or": [{"restaurant_id": rid}, {"email": full.get("email")}]})
+    await db.restaurants.delete_one({"id": rid})
+    await emit(rid, "account.deleted", {})
+    return {"message": "Cuenta eliminada"}
+
 @api_router.get("/auth/me", response_model=RestaurantResponse)
 async def get_current_restaurant_info(restaurant: dict = Depends(get_current_restaurant)):
     return RestaurantResponse(

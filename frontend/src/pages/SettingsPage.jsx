@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { businessApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { authApi } from '@/utils/api';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Upload, X, Save, LogOut, Smartphone, QrCode, ExternalLink, Copy, Volume2, VolumeX, Percent, Languages, Zap, Landmark } from 'lucide-react';
@@ -328,6 +330,7 @@ const SettingsPage = () => {
               <Button variant="outline" onClick={() => { logout(); navigate('/login'); }} className="h-12 rounded-2xl text-destructive border-destructive/40 hover:bg-destructive/10 hover:text-destructive" data-testid="settings-logout-button">
                 <LogOut className="h-4 w-4 mr-2" /> Cerrar sesión
               </Button>
+              <DeleteAccountSection onDeleted={() => { logout(); navigate('/login', { replace: true }); }} />
             </div>
 
             <div className="glass rounded-3xl border border-primary-500/30 shadow-neon-cyan p-5" data-testid="install-pwa-card">
@@ -559,5 +562,63 @@ function TaxCard({ business, setBusiness, save, saving }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+const CONFIRM_WORD = 'BORRAR';
+
+// Permanent account deletion (required by the App Store)
+function DeleteAccountSection({ onDeleted }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [word, setWord] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ready = password.length > 0 && word.trim().toUpperCase() === CONFIRM_WORD;
+
+  const close = () => { setOpen(false); setPassword(''); setWord(''); };
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await authApi.deleteAccount(password);
+      toast.success('Tu cuenta y todos sus datos fueron borrados');
+      close();
+      onDeleted();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'No se pudo borrar la cuenta');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="mt-4 block text-sm font-semibold text-destructive/80 hover:text-destructive underline-offset-4 hover:underline" data-testid="delete-account-button">
+        Borrar mi cuenta
+      </button>
+      <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : close())}>
+        <DialogContent className="rounded-3xl max-w-md bg-ink-900 border-destructive/30 text-foreground" data-testid="delete-account-modal">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-2xl text-destructive">Borrar cuenta</DialogTitle>
+            <DialogDescription className="text-foreground/60 text-sm">
+              Se borrarán para siempre tu restaurante, productos, mesas, cajeros, ventas, cortes de caja y configuración. Esto no se puede deshacer.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-sm font-semibold text-foreground">Tu contraseña</label>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-12 rounded-2xl bg-ink-800 border-white/10" data-testid="delete-account-password" />
+            </div>
+            <div>
+              <label className="text-sm font-semibold text-foreground">Escribe <span className="font-mono text-destructive">{CONFIRM_WORD}</span> para confirmar</label>
+              <Input value={word} onChange={(e) => setWord(e.target.value)} className="mt-1 h-12 rounded-2xl bg-ink-800 border-white/10" data-testid="delete-account-confirm" />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" onClick={close} className="flex-1 h-12 rounded-2xl border-white/10" data-testid="delete-account-cancel">Cancelar</Button>
+              <Button onClick={submit} disabled={!ready || busy} className="flex-1 h-12 rounded-2xl bg-destructive hover:bg-destructive/90 text-white font-bold" data-testid="delete-account-submit">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Borrar para siempre'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

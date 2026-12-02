@@ -41,6 +41,7 @@ export const authApi = {
   me: async () => (await api.get('/auth/me')).data,
   forgotPassword: async (email) => (await api.post('/auth/forgot-password', { email })).data,
   resetPassword: async (token, new_password) => (await api.post('/auth/reset-password', { token, new_password })).data,
+  deleteAccount: async (password) => (await api.post('/auth/restaurant/delete-account', { password })).data,
 };
 
 // ===== BUSINESS =====

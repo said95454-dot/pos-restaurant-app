@@ -116,7 +116,7 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 - Países: US (9% sumado, USD), MX (16% IVA incluido, MXN), Otro (sin impuesto), Agregar país (CUSTOM + country_name, impuesto manual). Ecuador eliminado por pedido del usuario.
 - Moneda por restaurante: Business.currency (ISO), utils/currency.js formatMoney global (cache localStorage pos_currency, se aplica al cargar /business).
 - Páginas públicas /privacy y /support (ES/EN, contacto said95454@gmail.com), enlaces en Login.
-- Pendiente sugerido para App Store: borrar cuenta desde la app (requisito Apple 5.1.1(v)).
+- Borrar cuenta desde la app: POST /api/auth/restaurant/delete-account {password} borra restaurante + orders, kitchen_tickets, tables, products, cashiers, cash_register_closes, business, password_resets. UI: Configuración → Cuenta → "Borrar mi cuenta" (contraseña + escribir BORRAR).
 - Preferencia del usuario: NO usar testing agent salvo que lo pida (ver memory/user_preferences.md).
 
 ### Implementado en v2.13 (Jun 2026)
