@@ -75,7 +75,7 @@
     "options_add": "Agregar",
     "active_table": "Mesa activa",
     "exit": "Salir",
-    "ticket_loaded": "Ticket cargado — {{count}} artículo(s), ${{total}}",
+    "ticket_loaded": "Ticket cargado — {{count}} artículo(s), {{total}}",
     "ticket_saving": "Guardando en la mesa…",
     "ticket_saved": "Guardado en la mesa · enviado a cocina",
     "ticket_error": "No se pudo guardar — se reintentará al agregar o salir",
@@ -91,8 +91,8 @@
     "amount_received": "Monto recibido",
     "tip_label": "Propina",
     "confirm": "Confirmar venta",
-    "sale_registered": "Venta registrada: ${{total}}",
-    "sale_offline": "Venta guardada offline (${{total}})"
+    "sale_registered": "Venta registrada: {{total}}",
+    "sale_offline": "Venta guardada offline ({{total}})"
   },
   "tables": {
     "title": "Sala",
@@ -231,8 +231,8 @@
     "to_confirm": "Por confirmar",
     "served_by": "Te atiende {{name}}",
     "thank_you": "¡Gracias!",
-    "payment_registered": "Tu pago de ${{total}} fue registrado",
-    "tip_message": "Propina de ${{tip}} — ¡mil gracias!",
+    "payment_registered": "Tu pago de {{total}} fue registrado",
+    "tip_message": "Propina de {{tip}} — ¡mil gracias!",
     "scan": "Escanea y",
     "follow_us": "Síguenos",
     "your_change": "Tu cambio",

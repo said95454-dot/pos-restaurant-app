@@ -7,8 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { businessApi } from '@/utils/api';
 import { useRealtime, onRealtime } from '@/utils/useRealtime';
 import Aurora from '@/components/Aurora';
+import { formatMoney } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 
 const PAYMENT_ICONS = {
   cash: Banknote,
@@ -380,7 +380,7 @@ const ThankYouScreen = ({ order, business }) => {
         className="relative z-10 inline-flex items-center gap-2 bg-success/10 border border-success/40 text-success text-sm font-bold rounded-full px-4 py-2 mb-4"
         data-testid="thankyou-tip"
       >
-        <Heart className="h-4 w-4" /> {t('customer_display.tip_message', { tip: Number(order.tip || 0).toFixed(2) })}
+        <Heart className="h-4 w-4" /> {t('customer_display.tip_message', { tip: formatMoney(order.tip) })}
       </motion.div>
     )}
 

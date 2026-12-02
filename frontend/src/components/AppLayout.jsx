@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { businessApi } from '@/utils/api';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,6 +34,9 @@ const NAV = [
 
 const AppLayout = () => {
   const { restaurant, cashier, logout, setActiveCashier } = useAuth();
+  const [, setCurrencyTick] = useState(0);
+  // Load business once so the restaurant's currency applies to every screen
+  useEffect(() => { businessApi.get().then(() => setCurrencyTick(x => x + 1)).catch(() => {}); }, []);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();

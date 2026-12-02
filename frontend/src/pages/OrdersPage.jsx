@@ -7,8 +7,8 @@ import { Loader2, Receipt as ReceiptIcon, Banknote, CreditCard, ArrowRightLeft, 
 import { toast } from 'sonner';
 import ReceiptComp, { printOrder } from '@/components/Receipt';
 import { downloadCsv } from '@/utils/csv';
+import { formatMoney } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 const PM_ICONS = { cash: Banknote, card: CreditCard, transfer: ArrowRightLeft };

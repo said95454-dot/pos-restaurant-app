@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRealtime, onRealtime } from '@/utils/useRealtime';
 import { Button } from '@/components/ui/button';
 import Aurora from '@/components/Aurora';
+import { formatMoney } from '@/utils/currency';
 
 const API_URL = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -39,7 +40,6 @@ const COLORS = {
   },
 };
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 
 const authHeaders = () => {
   const t = localStorage.getItem('token');

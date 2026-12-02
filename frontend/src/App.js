@@ -9,6 +9,8 @@ import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
+import PrivacyPage from "@/pages/PrivacyPage";
+import SupportPage from "@/pages/SupportPage";
 import POSPage from "@/pages/POSPage";
 import ProductsPage from "@/pages/ProductsPage";
 import OrdersPage from "@/pages/OrdersPage";
@@ -57,6 +59,8 @@ function AppRoutes() {
         <Route path="/" element={<Navigate to="/pos" replace />} />
         <Route path="/login" element={<PublicOnly><PageTransition><LoginPage /></PageTransition></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><PageTransition><RegisterPage /></PageTransition></PublicOnly>} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/support" element={<SupportPage />} />
         <Route path="/forgot-password" element={<PublicOnly><PageTransition><ForgotPasswordPage /></PageTransition></PublicOnly>} />
         <Route path="/reset-password" element={<PublicOnly><PageTransition><ResetPasswordPage /></PageTransition></PublicOnly>} />
 

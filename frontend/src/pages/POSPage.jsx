@@ -16,8 +16,8 @@ import Receipt, { printOrder } from '@/components/Receipt';
 import { playCheckout, playError, playTap } from '@/utils/sound';
 import { enqueueOrder } from '@/utils/offlineQueue';
 import { onRealtime, sendRealtime } from '@/utils/useRealtime';
+import { formatMoney, currencySymbol } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 
 const TaxLine = ({ info, className = 'text-xs', testId = 'checkout-tax' }) => {
   if (info.mode === 'none' || !info.tax) return null;
@@ -150,7 +150,7 @@ const POSContent = () => {
           skipTicketSaveRef.current = true;
           setCart(hydrated);
           setTicketSave('saved');
-          toast.info(t('pos.ticket_loaded', { count: ticket.item_count, total: Number(ticket.subtotal || 0).toFixed(2) }), { id: `hydrate-${tbl.id}` });
+          toast.info(t('pos.ticket_loaded', { count: ticket.item_count, total: formatMoney(ticket.subtotal) }), { id: `hydrate-${tbl.id}` });
           if (checkoutParam) {
             setShowCheckout(true);
             setSearchParams({ table: tbl.id }, { replace: true });
@@ -379,10 +379,10 @@ const POSContent = () => {
           created_at: queued.createdAt,
           offline: true,
         };
-        finishLocal(offlineOrder, t('checkout.sale_offline', { total: total.toFixed(2) }));
+        finishLocal(offlineOrder, t('checkout.sale_offline', { total: formatMoney(total) }));
       } else {
         const order = await ordersApi.create(orderPayload);
-        finishLocal(order, t('checkout.sale_registered', { total: total.toFixed(2) }));
+        finishLocal(order, t('checkout.sale_registered', { total: formatMoney(total) }));
       }
     } catch (e) {
       // Network error after passing the online check → queue locally
@@ -398,7 +398,7 @@ const POSContent = () => {
             created_at: queued.createdAt,
             offline: true,
           };
-          finishLocal(offlineOrder, t('checkout.sale_offline', { total: total.toFixed(2) }));
+          finishLocal(offlineOrder, t('checkout.sale_offline', { total: formatMoney(total) }));
         } catch (qe) {
           toast.error('No se pudo registrar ni encolar la venta');
         }
@@ -711,7 +711,7 @@ const POSContent = () => {
                     onClick={() => setTipMode('custom')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${tipMode === 'custom' ? 'bg-success text-ink-950' : 'text-foreground/60'}`}
                     data-testid="tip-mode-custom"
-                  >$</button>
+                  >{currencySymbol()}</button>
                 </div>
               </div>
               {tipMode === 'percent' ? (

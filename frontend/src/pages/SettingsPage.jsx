@@ -11,6 +11,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { getMuted, setMuted, playCheckout } from '@/utils/sound';
 import { getLiteMode, setLiteMode } from '@/utils/liteMode';
 import { TAX_PRESETS, guessCountry } from '@/utils/tax';
+import { CURRENCIES, formatMoney } from '@/utils/currency';
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ const SettingsPage = () => {
       if (!b.country) {
         const c = guessCountry();
         Object.assign(b, { country: c, ...TAX_PRESETS[c], tax_suggested: true });
+        if (!TAX_PRESETS[c].currency) b.currency = b.currency || 'USD';
       }
       setBusiness(b);
     }
@@ -68,6 +70,7 @@ const SettingsPage = () => {
         default_tip_percent: parseFloat(business.default_tip_percent) || 0,
         country: business.country || 'OTHER',
         country_name: business.country === 'CUSTOM' ? (business.country_name || '').trim() : null,
+        currency: business.currency || 'USD',
         tax_mode: business.tax_mode || 'none',
         tax_rate: parseFloat(business.tax_rate) || 0,
         tax_label: business.tax_label || 'Tax',
@@ -460,6 +463,11 @@ function TaxCard({ business, setBusiness, save, saving }) {
   const set = (patch) => setBusiness({ ...business, ...patch });
   const mode = business?.tax_mode || 'none';
   const example = 10 * (Number(business?.tax_rate) || 0) / 100;
+  // Preview in the currency being edited (not yet saved)
+  const money = (n) => {
+    try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: business?.currency || 'USD', currencyDisplay: 'narrowSymbol' }).format(n); }
+    catch { return formatMoney(n); }
+  };
   return (
     <div className="glass rounded-3xl p-5" data-testid="tax-config-card">
       <div className="flex items-start gap-3 mb-4">
@@ -504,6 +512,17 @@ function TaxCard({ business, setBusiness, save, saving }) {
             />
           </div>
         )}
+        <div>
+          <label className="text-sm font-semibold text-foreground">Moneda</label>
+          <select
+            value={business?.currency || 'USD'}
+            onChange={(e) => set({ currency: e.target.value })}
+            className="mt-1 block h-12 w-full max-w-xs rounded-2xl bg-ink-800 border border-white/10 px-3 text-foreground"
+            data-testid="currency-select"
+          >
+            {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
+          </select>
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {TAX_MODES.map(m => (
             <button
@@ -531,8 +550,8 @@ function TaxCard({ business, setBusiness, save, saving }) {
           </div>
         )}
         <p className="text-xs text-foreground/50" data-testid="tax-example">
-          {mode === 'added' && `Ejemplo: consumo $10.00 + ${business?.tax_label || 'Tax'} $${example.toFixed(2)} = $${(10 + example).toFixed(2)}`}
-          {mode === 'included' && `Ejemplo: precio $10.00 (incluye ${business?.tax_label || 'IVA'} $${(10 - 10 / (1 + (Number(business?.tax_rate) || 0) / 100)).toFixed(2)}) — el total no cambia`}
+          {mode === 'added' && `Ejemplo: consumo ${money(10)} + ${business?.tax_label || 'Tax'} ${money(example)} = ${money(10 + example)}`}
+          {mode === 'included' && `Ejemplo: precio ${money(10)} (incluye ${business?.tax_label || 'IVA'} ${money(10 - 10 / (1 + (Number(business?.tax_rate) || 0) / 100))}) — el total no cambia`}
           {mode === 'none' && 'Se cobra el precio tal cual, sin impuesto.'}
         </p>
         <Button onClick={save} className="h-12 rounded-2xl bg-primary-500 hover:bg-primary-500/90 text-ink-950 font-bold px-5" disabled={saving} data-testid="save-tax-button">

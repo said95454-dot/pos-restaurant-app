@@ -9,8 +9,8 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import AnimatedNumber from '@/components/AnimatedNumber';
 import { downloadCsv } from '@/utils/csv';
+import { formatMoney, currencySymbol } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 
@@ -212,7 +212,7 @@ const StatsPage = () => {
                       </defs>
                       <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
                       <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} tickFormatter={(d) => d.slice(5)} />
-                      <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} tickFormatter={(v) => `$${v}`} />
+                      <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} tickFormatter={(v) => `${currencySymbol()}${v}`} />
                       <Tooltip
                         formatter={(v) => formatMoney(v)}
                         contentStyle={{ borderRadius: 12, border: '1px solid rgba(0,240,255,0.3)', background: '#0B0E1A', color: '#fff' }}

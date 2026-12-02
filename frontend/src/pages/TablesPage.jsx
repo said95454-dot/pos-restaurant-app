@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { formatMoney } from '@/utils/currency';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -141,14 +142,14 @@ const TableCard = ({ table, onOpen, onClose, onMove, onReserve, onUnreserve, onE
         >
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] font-bold uppercase tracking-widest text-primary-500">{t('tables.live_ticket', { count: table.open_ticket.item_count })}</span>
-            <span className="font-mono font-black text-primary-500 text-sm">${Number(table.open_ticket.subtotal || 0).toFixed(2)}</span>
+            <span className="font-mono font-black text-primary-500 text-sm">{formatMoney(table.open_ticket.subtotal)}</span>
           </div>
           <div className="max-h-24 overflow-y-auto space-y-1">
             {(table.open_ticket.items || []).slice(0, 4).map((it, i) => (
               <div key={i} className="flex items-center gap-2 text-[11px]" data-testid={`table-ticket-item-${table.id}-${i}`}>
                 <span className="font-mono font-bold text-primary-500/70 flex-shrink-0 w-6 text-right">×{it.quantity}</span>
                 <span className="flex-1 truncate text-foreground/70">{it.product_name}</span>
-                <span className="font-mono text-foreground/60 flex-shrink-0">${Number(it.subtotal || 0).toFixed(2)}</span>
+                <span className="font-mono text-foreground/60 flex-shrink-0">{formatMoney(it.subtotal)}</span>
               </div>
             ))}
             {(table.open_ticket.items || []).length > 4 && (

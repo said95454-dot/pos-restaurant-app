@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { setCurrency } from '@/utils/currency';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API_URL = `${BACKEND_URL}/api`;
@@ -43,9 +44,11 @@ export const authApi = {
 };
 
 // ===== BUSINESS =====
+const withCurrency = (b) => { if (b?.currency) setCurrency(b.currency); return b; };
+
 export const businessApi = {
-  get: async () => (await api.get('/business')).data,
-  update: async (data) => (await api.put('/business', data)).data,
+  get: async () => withCurrency((await api.get('/business')).data),
+  update: async (data) => withCurrency((await api.put('/business', data)).data),
 };
 
 // ===== PRODUCTS =====

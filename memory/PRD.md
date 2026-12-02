@@ -113,6 +113,10 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 ### Implementado en v2.14 (Dic 2026) — Pulido para lanzamiento + Impuestos
 - Impuestos por país: Business.country/tax_mode(added|included|none)/tax_rate/tax_label. Presets: US 9% sumado, EC 15% IVA sumado, MX 16% IVA incluido, OTHER sin impuesto. País sugerido por zona horaria/idioma del dispositivo (se guarda al tocar Guardar). Order guarda tax/tax_rate/tax_mode/tax_label; propina sobre subtotal sin impuesto. Visible en cobro, carrito, ticket, pantalla cliente, estadísticas (total_tax), corte de caja y CSV.
 - UI: colores más saturados, sin granulado, paneles tipo espejo, nitidez de texto, cartel de bienvenida (sin nombre al registrarse), transiciones de sección suaves e instantáneas, selector del menú rápido, Modo de efectos ligeros (por dispositivo, localStorage pos_lite_fx).
+- Países: US (9% sumado, USD), MX (16% IVA incluido, MXN), Otro (sin impuesto), Agregar país (CUSTOM + country_name, impuesto manual). Ecuador eliminado por pedido del usuario.
+- Moneda por restaurante: Business.currency (ISO), utils/currency.js formatMoney global (cache localStorage pos_currency, se aplica al cargar /business).
+- Páginas públicas /privacy y /support (ES/EN, contacto said95454@gmail.com), enlaces en Login.
+- Pendiente sugerido para App Store: borrar cuenta desde la app (requisito Apple 5.1.1(v)).
 - Preferencia del usuario: NO usar testing agent salvo que lo pida (ver memory/user_preferences.md).
 
 ### Implementado en v2.13 (Jun 2026)

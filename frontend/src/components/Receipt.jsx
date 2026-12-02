@@ -1,7 +1,7 @@
 import React from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { formatMoney } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 const PM = { cash: 'EFECTIVO', card: 'TARJETA', transfer: 'TRANSFERENCIA' };
 
 /** Build the URL printed as QR. Includes ref for tracking which order generated the scan. */

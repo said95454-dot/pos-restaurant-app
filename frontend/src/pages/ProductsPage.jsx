@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Plus, Edit2, Trash2, Upload, Loader2, Coffee, Utensils, X, Search, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import ImageEditor from '@/components/ImageEditor';
+import { formatMoney } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);

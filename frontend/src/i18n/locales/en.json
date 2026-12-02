@@ -75,7 +75,7 @@
     "options_add": "Add",
     "active_table": "Active table",
     "exit": "Exit",
-    "ticket_loaded": "Ticket loaded — {{count}} item(s), ${{total}}",
+    "ticket_loaded": "Ticket loaded — {{count}} item(s), {{total}}",
     "ticket_saving": "Saving to table…",
     "ticket_saved": "Saved to table · sent to kitchen",
     "ticket_error": "Couldn't save — will retry on next change or exit",
@@ -91,8 +91,8 @@
     "amount_received": "Amount received",
     "tip_label": "Tip",
     "confirm": "Confirm sale",
-    "sale_registered": "Sale registered: ${{total}}",
-    "sale_offline": "Sale saved offline (${{total}})"
+    "sale_registered": "Sale registered: {{total}}",
+    "sale_offline": "Sale saved offline ({{total}})"
   },
   "tables": {
     "title": "Floor",
@@ -231,8 +231,8 @@
     "to_confirm": "To confirm",
     "served_by": "Served by {{name}}",
     "thank_you": "Thank you!",
-    "payment_registered": "Your payment of ${{total}} was registered",
-    "tip_message": "Tip of ${{tip}} — thank you so much!",
+    "payment_registered": "Your payment of {{total}} was registered",
+    "tip_message": "Tip of {{tip}} — thank you so much!",
     "scan": "Scan and",
     "follow_us": "Follow us",
     "your_change": "Your change",

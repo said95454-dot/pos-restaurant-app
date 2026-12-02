@@ -11,6 +11,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr, validator
 from typing import List, Optional, Dict, Any
 import uuid
+import re
 import secrets
 from datetime import datetime, date, timedelta, timezone
 from passlib.context import CryptContext
@@ -179,6 +180,7 @@ class Business(BaseModel):
     default_tip_percent: float = 0.0  # propina sugerida global
     country: Optional[str] = None  # US | MX | OTHER | CUSTOM
     country_name: Optional[str] = None  # nombre escrito por el dueño cuando country=CUSTOM
+    currency: str = "USD"  # ISO 4217
     tax_mode: str = "none"  # added (USA/EC: se suma al cobrar) | included (MX: ya incluido) | none
     tax_rate: float = 0.0
     tax_label: str = "Tax"
@@ -192,8 +194,15 @@ class BusinessUpdate(BaseModel):
     default_tip_percent: Optional[float] = None
     country: Optional[str] = None
     country_name: Optional[str] = None
+    currency: Optional[str] = None
     tax_mode: Optional[str] = None
     tax_rate: Optional[float] = None
+
+    @validator('currency')
+    def _currency(cls, v):
+        if v is not None and not re.fullmatch(r"[A-Z]{3}", v):
+            raise ValueError("currency debe ser un código ISO de 3 letras")
+        return v
     tax_label: Optional[str] = None
 
     @validator('tax_mode')

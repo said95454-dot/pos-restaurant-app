@@ -144,6 +144,11 @@ const LoginPage = () => {
               Regístrate
             </Link>
           </p>
+          <p className="text-center text-xs text-foreground/40 mt-4 space-x-3">
+            <Link to="/support" className="hover:text-foreground" data-testid="login-support-link">Soporte</Link>
+            <span>·</span>
+            <Link to="/privacy" className="hover:text-foreground" data-testid="login-privacy-link">Privacidad</Link>
+          </p>
         </motion.div>
       </motion.div>
     </div>

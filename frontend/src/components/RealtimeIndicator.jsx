@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useRealtime, onRealtime } from '@/utils/useRealtime';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatMoney } from '@/utils/currency';
 
-const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 
 const RealtimeIndicator = () => {
   const { t } = useTranslation();
