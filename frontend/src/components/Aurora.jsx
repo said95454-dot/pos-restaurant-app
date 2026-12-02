@@ -12,7 +12,7 @@ import React from 'react';
  *  7. Vignette
  */
 export const Aurora = ({ className = '' }) => (
-  <div className={`absolute inset-0 overflow-hidden pointer-events-none ${className}`} data-testid="aurora-premium">
+  <div className={`aurora-hd absolute inset-0 overflow-hidden pointer-events-none ${className}`} data-testid="aurora-premium">
     {/* Base carbon */}
     <div className="deli-base" />
 

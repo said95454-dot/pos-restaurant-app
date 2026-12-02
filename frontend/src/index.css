@@ -23,7 +23,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 @layer base {
   :root {
     --background: 230 35% 4%;          /* deep space */
-    --foreground: 0 0% 95%;
+    --foreground: 0 0% 98%;
     --card: 230 25% 8%;
     --card-foreground: 0 0% 95%;
     --popover: 230 30% 7%;
@@ -33,7 +33,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
     --secondary: 230 25% 14%;
     --secondary-foreground: 0 0% 95%;
     --muted: 230 25% 14%;
-    --muted-foreground: 230 15% 65%;
+    --muted-foreground: 225 22% 72%;
     --accent: 284 100% 62%;             /* neon violet */
     --accent-foreground: 0 0% 100%;
     --destructive: 352 100% 57%;        /* hot pink-red */
@@ -47,7 +47,13 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 
 @layer base {
   * { @apply border-border; }
-  body { @apply bg-background text-foreground; }
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Outfit', system-ui, -apple-system, sans-serif;
     letter-spacing: -0.025em;
@@ -67,8 +73,8 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(255, 255, 255, 0) 60%),
     rgba(15, 18, 30, 0.55);
-  backdrop-filter: saturate(180%) blur(28px);
-  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(240%) blur(28px);
+  -webkit-backdrop-filter: saturate(240%) blur(28px);
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
@@ -76,8 +82,8 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 55%),
     rgba(10, 12, 22, 0.78);
-  backdrop-filter: saturate(180%) blur(40px);
-  -webkit-backdrop-filter: saturate(180%) blur(40px);
+  backdrop-filter: saturate(240%) blur(40px);
+  -webkit-backdrop-filter: saturate(240%) blur(40px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
@@ -794,3 +800,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
 }
 @media (prefers-reduced-motion: reduce) { .route-bloom { display: none; } }
 .lite-fx .route-bloom { display: none; }
+
+/* HD look: vivid, high-contrast ambient background */
+.aurora-hd { filter: saturate(1.5) contrast(1.12); }
+.lite-fx .aurora-hd { filter: none; }
