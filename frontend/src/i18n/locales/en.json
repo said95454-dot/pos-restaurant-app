@@ -31,7 +31,8 @@
     "cashiers": "Cashiers",
     "settings": "Settings",
     "customer_display": "Customer Display",
-    "kitchen_display": "Kitchen (KDS)"
+    "kitchen_display": "Kitchen (KDS)",
+    "more": "More"
   },
   "auth": {
     "welcome": "Welcome",
@@ -46,7 +47,8 @@
     "register_title": "Create account",
     "restaurant_name": "Restaurant name",
     "create_account": "Create account",
-    "already_account": "Already have an account? Sign in"
+    "already_account": "Already have an account? Sign in",
+    "logout": "Sign out"
   },
   "cashier": {
     "start_session": "Cashier sign in",

@@ -31,7 +31,8 @@
     "cashiers": "Cajeros",
     "settings": "Ajustes",
     "customer_display": "Pantalla del cliente",
-    "kitchen_display": "Cocina (KDS)"
+    "kitchen_display": "Cocina (KDS)",
+    "more": "Más"
   },
   "auth": {
     "welcome": "Bienvenido",
@@ -46,7 +47,8 @@
     "register_title": "Crear cuenta",
     "restaurant_name": "Nombre del restaurante",
     "create_account": "Crear cuenta",
-    "already_account": "¿Ya tienes cuenta? Inicia sesión"
+    "already_account": "¿Ya tienes cuenta? Inicia sesión",
+    "logout": "Cerrar sesión"
   },
   "cashier": {
     "start_session": "Inicia sesión de cajero",

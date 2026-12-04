@@ -3,7 +3,7 @@ import { businessApi } from '@/utils/api';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
-import { ShoppingCart, Package, ListOrdered, BarChart3, Wallet, Users, Settings, LogOut, Sparkles, Monitor, ChefHat, UtensilsCrossed, AlertTriangle } from 'lucide-react';
+import { ShoppingCart, Package, ListOrdered, BarChart3, Wallet, Users, Settings, LogOut, Sparkles, Monitor, ChefHat, UtensilsCrossed, AlertTriangle, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -41,6 +41,7 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
@@ -225,15 +226,10 @@ const AppLayout = () => {
         </RouteTransition>
       </main>
 
-      {/* Floating status indicator (mobile) */}
-      <div className="md:hidden fixed top-2 right-2 z-30" data-testid="mobile-status-wrap">
-        <OnlineStatusIndicator />
-      </div>
-
       {/* Bottom Tab Bar (mobile) */}
       <nav className="md:hidden glass-strong border-t border-white/5 safe-bottom relative z-20" data-testid="mobile-bottom-nav">
         <div className="flex items-stretch justify-around overflow-x-auto no-scrollbar">
-          {NAV_ITEMS.slice(0, 5).map(({ to, label, icon: Icon, testId }) => {
+          {NAV_ITEMS.slice(0, 4).map(({ to, label, icon: Icon, testId }) => {
             const isActive = location.pathname === to;
             return (
               <NavLink
@@ -254,9 +250,65 @@ const AppLayout = () => {
               </NavLink>
             );
           })}
+          <MoreTab items={NAV_ITEMS.slice(4)} open={moreOpen} setOpen={setMoreOpen} onLogout={() => { setMoreOpen(false); setConfirmLogoutOpen(true); }} />
         </div>
       </nav>
     </div>
+  );
+};
+
+// iPhone: 5th tab opens a sheet with the rest of the sections
+const MoreTab = ({ items, open, setOpen, onLogout }) => {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const isActive = items.some(i => i.to === location.pathname);
+  const extras = [
+    { href: '/display', label: t('nav.customer_display'), icon: Monitor, testId: 'more-display', cls: 'text-primary-500' },
+    { href: '/kitchen', label: t('nav.kitchen_display'), icon: ChefHat, testId: 'more-kitchen', cls: 'text-amber' },
+  ];
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} data-testid="mobile-nav-more"
+        className={`relative flex flex-col items-center justify-center gap-1 px-3 py-2 min-w-[64px] flex-1 ${isActive ? 'text-primary-500' : 'text-foreground/50'}`}>
+        {isActive && <span className="absolute top-1 h-1 w-8 bg-primary-500 rounded-full shadow-[0_0_8px_rgba(0,240,255,0.8)]" />}
+        <MoreHorizontal className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.7} />
+        <span className="text-[10px] font-bold">{t('nav.more')}</span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div className="fixed inset-0 z-50 bg-black/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} onClick={() => setOpen(false)}>
+            <motion.div
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 700, damping: 50 }}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-0 left-0 right-0 rounded-t-3xl bg-ink-900 border-t border-white/10 p-4 pb-8 safe-bottom"
+              data-testid="mobile-more-sheet"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
+              <div className="flex justify-center mb-3" data-testid="mobile-status-wrap"><OnlineStatusIndicator /></div>
+              <div className="grid grid-cols-3 gap-2">
+                {items.map(({ to, label, icon: Icon, testId }) => (
+                  <NavLink key={to} to={to} onClick={() => setOpen(false)} data-testid={`more-${testId}`}
+                    className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-center ${location.pathname === to ? 'border-primary-500/50 bg-primary-500/10 text-primary-500' : 'border-white/10 bg-white/5 text-foreground'}`}>
+                    <Icon className="h-6 w-6" />
+                    <span className="text-xs font-bold leading-tight">{label}</span>
+                  </NavLink>
+                ))}
+                {extras.map(({ href, label, icon: Icon, testId, cls }) => (
+                  <a key={href} href={href} target="_blank" rel="noreferrer" data-testid={testId}
+                    className={`flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-2 py-4 text-center ${cls}`}>
+                    <Icon className="h-6 w-6" />
+                    <span className="text-xs font-bold leading-tight">{label}</span>
+                  </a>
+                ))}
+              </div>
+              <button type="button" onClick={onLogout} className="mt-3 w-full h-12 rounded-2xl border border-destructive/30 text-destructive font-bold flex items-center justify-center gap-2" data-testid="more-logout">
+                <LogOut className="h-4 w-4" /> {t('auth.logout')}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 };
 

@@ -593,7 +593,7 @@ const POSContent = () => {
 
       {/* Options modal */}
       <Dialog open={!!showOptionsFor} onOpenChange={(v) => !v && setShowOptionsFor(null)}>
-        <DialogContent className="rounded-3xl max-w-md bg-ink-900 border-white/5" data-testid="product-options-modal">
+        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="rounded-3xl max-w-md max-h-[92dvh] overflow-y-auto bg-ink-900 border-white/5" data-testid="product-options-modal">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">{showOptionsFor?.name}</DialogTitle>
             <DialogDescription className="text-foreground/50 text-sm">{t('pos.select_options')}</DialogDescription>
@@ -650,7 +650,7 @@ const POSContent = () => {
 
       {/* Checkout modal */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="rounded-3xl max-w-md bg-ink-900 border-white/5" data-testid="checkout-modal">
+        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="rounded-3xl max-w-md max-h-[92dvh] overflow-y-auto bg-ink-900 border-white/5" data-testid="checkout-modal">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">{t('checkout.title')} {t('pos.title').toLowerCase()}</DialogTitle>
             <DialogDescription className="text-foreground/50 text-sm">
