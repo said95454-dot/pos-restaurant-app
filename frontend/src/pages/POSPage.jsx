@@ -607,7 +607,7 @@ const POSContent = () => {
                   const isNegative = (o) => /^(sin|no|without)\s+/i.test((o || '').trim());
                   setTempOptions((showOptionsFor.custom_options || []).filter(o => !isNegative(o)));
                 }}
-                className={`flex-1 h-10 rounded-xl border font-bold text-xs uppercase tracking-wider transition-all bg-success/10 border-success/40 text-success hover:bg-success/20`}
+                className={`flex-1 h-10 rounded-xl border font-bold text-xs uppercase tracking-wider transition-colors bg-success/10 border-success/40 text-success hover:bg-success/20`}
                 data-testid="options-select-all"
               >
                 ✓ {t('pos.with_everything')}
@@ -615,7 +615,7 @@ const POSContent = () => {
               <button
                 type="button"
                 onClick={() => setTempOptions([])}
-                className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-foreground/70 font-bold text-xs uppercase tracking-wider transition-all"
+                className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-foreground/70 font-bold text-xs uppercase tracking-wider transition-colors"
                 data-testid="options-clear-all"
               >
                 {t('pos.none')}
@@ -630,7 +630,7 @@ const POSContent = () => {
                   key={opt}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setTempOptions(prev => checked ? prev.filter(o => o !== opt) : [...prev, opt])}
-                  className={`w-full flex items-center justify-between p-4 rounded-2xl border transition-all ${
+                  className={`w-full flex items-center justify-between p-4 rounded-2xl border transition-colors ${
                     checked ? 'border-primary-500 bg-primary-500/10 text-primary-500 shadow-neon-cyan' : 'border-white/10 bg-white/5 text-foreground hover:bg-white/10'
                   }`}
                   data-testid={`option-${opt}`}
@@ -684,7 +684,7 @@ const POSContent = () => {
                       whileTap={{ scale: 0.96 }}
                       onClick={() => setPaymentMethod(pm.id)}
                       data-testid={`payment-${pm.id}`}
-                      className={`relative flex flex-col items-center gap-1 p-3 rounded-2xl border transition-all ${
+                      className={`relative flex flex-col items-center gap-1 p-3 rounded-2xl border transition-colors ${
                         active ? 'border-primary-500 bg-primary-500/10 text-primary-500 shadow-neon-cyan' : 'border-white/10 bg-white/5 text-foreground hover:bg-white/10'
                       }`}
                     >
@@ -721,7 +721,7 @@ const POSContent = () => {
                       key={p}
                       type="button"
                       onClick={() => setTipPercent(p)}
-                      className={`h-11 rounded-xl border text-sm font-bold transition-all ${tipPercent === p ? 'border-success bg-success/15 text-success' : 'border-white/10 bg-white/5 text-foreground hover:bg-white/10'}`}
+                      className={`h-11 rounded-xl border text-sm font-bold transition-colors ${tipPercent === p ? 'border-success bg-success/15 text-success' : 'border-white/10 bg-white/5 text-foreground hover:bg-white/10'}`}
                       data-testid={`tip-percent-${p}`}
                     >{p}%</button>
                   ))}
@@ -803,7 +803,7 @@ const POSContent = () => {
           <button
             type="button"
             onClick={() => setAutoPrint(!autoPrint)}
-            className={`flex items-center justify-center gap-2 h-9 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+            className={`flex items-center justify-center gap-2 h-9 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
               autoPrint ? 'bg-amber/15 text-amber border border-amber/30' : 'bg-white/5 text-foreground/50 border border-white/10'
             }`}
             data-testid="auto-print-toggle"
@@ -822,10 +822,10 @@ const POSContent = () => {
 const ProductCard = ({ product, onClick }) => (
   <motion.button
     variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}
-    whileHover={{ y: -4, transition: { duration: 0.2 } }}
     whileTap={{ scale: 0.97 }}
+    transition={{ duration: 0.08 }}
     onClick={onClick}
-    className="group relative bg-ink-800/60 backdrop-blur-xl rounded-3xl overflow-hidden border border-white/5 hover:border-primary-500/40 hover:shadow-neon-cyan transition-all text-left"
+    className="group relative bg-ink-800/80 rounded-3xl overflow-hidden border border-white/5 hover:border-primary-500/40 hover:shadow-neon-cyan transition-[border-color,box-shadow] duration-150 text-left"
     data-testid={`pos-product-${product.id}`}
   >
     <div className="aspect-square bg-ink-900 relative overflow-hidden">
@@ -847,7 +847,7 @@ const ProductCard = ({ product, onClick }) => (
     </div>
     <div className="p-3">
       <p className="font-bold text-sm text-foreground line-clamp-1">{product.name}</p>
-      <p className="font-mono font-bold text-primary-500 text-base mt-0.5 group-hover:text-glow-cyan transition-all">${product.price.toFixed(2)}</p>
+      <p className="font-mono font-bold text-primary-500 text-base mt-0.5 group-hover:text-glow-cyan">{formatMoney(product.price)}</p>
     </div>
   </motion.button>
 );
@@ -967,7 +967,7 @@ const CartContent = ({ cart, updateQty, removeItem, clearCart, total, taxInfo, o
       </div>
       <motion.div whileHover={{ scale: cart.length > 0 ? 1.02 : 1 }} whileTap={{ scale: 0.98 }}>
         <Button
-          className="w-full h-14 rounded-2xl bg-primary-500 hover:bg-primary-400 text-ink-950 font-black text-base shadow-neon-cyan disabled:bg-ink-700 disabled:text-foreground/30 disabled:shadow-none transition-all"
+          className="w-full h-14 rounded-2xl bg-primary-500 hover:bg-primary-400 text-ink-950 font-black text-base shadow-neon-cyan disabled:bg-ink-700 disabled:text-foreground/30 disabled:shadow-none transition-colors"
           disabled={cart.length === 0}
           onClick={onCheckout}
           data-testid="cart-checkout-button"

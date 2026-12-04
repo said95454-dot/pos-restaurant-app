@@ -1,5 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // iPhone/iPad: no sticky hover → no "tap twice" on buttons
+  future: { hoverOnlyWhenSupported: true },
   darkMode: ["class"],
   content: ["./src/**/*.{js,jsx,ts,tsx}", "./public/index.html"],
   theme: {

@@ -494,7 +494,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
   width: 60vmax;
   height: 60vmax;
   border-radius: 50%;
-  filter: blur(120px);
+  filter: blur(120px) saturate(1.5);
   pointer-events: none;
   opacity: 0.65;
   will-change: transform;
@@ -802,7 +802,7 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
 .lite-fx .route-bloom { display: none; }
 
 /* HD look: vivid, high-contrast ambient background */
-.aurora-hd { filter: saturate(1.5) contrast(1.12); }
+.aurora-hd { }
 .lite-fx .aurora-hd { filter: none; }
 
 /* Instant taps on iPad (no double-tap-zoom wait) */
