@@ -16,7 +16,6 @@ body {
 }
 
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
-* { -webkit-overflow-scrolling: touch; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -807,3 +806,13 @@ input::placeholder, textarea::placeholder { color: rgba(236, 236, 241, 0.30); }
 
 /* Instant taps on iPad (no double-tap-zoom wait) */
 a, button, [role="button"], input, select, textarea, label { touch-action: manipulation; }
+
+/* iOS Safari: the text caret drifts inside blurred (backdrop-filter) panels while the keyboard is open.
+   While typing on touch devices, the panel turns solid so the caret stays inside the field. */
+@media (hover: none) {
+  .glass:focus-within, .glass-strong:focus-within, [class*="backdrop-blur"]:focus-within {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgba(12, 14, 24, 0.96);
+  }
+}
