@@ -261,3 +261,7 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 - MongoDB
 - JWT en localStorage
 - Print via window.print() universal
+
+## 2026-12 iPhone fixes
+- Cart drawer → Cobrar froze Safari (two Radix dialogs swapping same tick, body pointer-events stuck). Fixed: checkout opens 220ms after drawer closes + pointer-events cleanup.
+- With auto-print OFF, success toast now has "Imprimir ticket" action (8s). Reprint icon next to search still exists.

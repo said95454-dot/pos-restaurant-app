@@ -94,6 +94,7 @@
     "tip_label": "Tip",
     "confirm": "Confirm sale",
     "sale_registered": "Sale registered: {{total}}",
+    "print_ticket": "Print receipt",
     "sale_offline": "Sale saved offline ({{total}})"
   },
   "tables": {

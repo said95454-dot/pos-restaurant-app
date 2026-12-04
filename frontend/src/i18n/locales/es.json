@@ -94,6 +94,7 @@
     "tip_label": "Propina",
     "confirm": "Confirmar venta",
     "sale_registered": "Venta registrada: {{total}}",
+    "print_ticket": "Imprimir ticket",
     "sale_offline": "Venta guardada offline ({{total}})"
   },
   "tables": {

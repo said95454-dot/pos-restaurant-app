@@ -346,7 +346,10 @@ const POSContent = () => {
     // Optimistic checkout: the screen resets instantly, the sale is saved in the background
     const snapshot = { cart, customer, amountReceived, table: activeTable };
     const draftOrder = { ...orderPayload, id: `local-${Date.now()}`, created_at: new Date().toISOString() };
-    toast.success(t('checkout.sale_registered', { total: formatMoney(total) }));
+    toast.success(t('checkout.sale_registered', { total: formatMoney(total) }), autoPrint ? undefined : {
+      duration: 8000,
+      action: { label: t('checkout.print_ticket'), onClick: () => printOrder(100) },
+    });
     playCheckout();
     setLastOrder(draftOrder);
     sendRealtime({ type: 'order.created', data: {
@@ -365,6 +368,7 @@ const POSContent = () => {
     }});
     setCart([]); setCustomer(''); setAmountReceived(''); setShowCheckout(false); setShowCart(false);
     setSubmitting(false);
+    setTimeout(() => { document.body.style.pointerEvents = ''; }, 250);
     // let the modal close and the screen repaint before the OS print sheet appears
     if (autoPrint) printOrder(450);
     if (snapshot.table?.id) setActiveTable(null);
@@ -574,7 +578,7 @@ const POSContent = () => {
             <DialogTitle>{t('pos.cart')}</DialogTitle>
             <DialogDescription>{t('pos.current_order')}</DialogDescription>
           </DialogHeader>
-          <CartContent cart={cart} updateQty={updateQty} removeItem={removeItem} clearCart={clearCart} total={total} taxInfo={taxInfo} onCheckout={() => { setShowCart(false); setShowCheckout(true); }} cashier={cashier} />
+          <CartContent cart={cart} updateQty={updateQty} removeItem={removeItem} clearCart={clearCart} total={total} taxInfo={taxInfo} onCheckout={() => { setShowCart(false); setTimeout(() => { document.body.style.pointerEvents = ''; setShowCheckout(true); }, 220); }} cashier={cashier} />
         </DialogContent>
       </Dialog>
 
@@ -636,7 +640,7 @@ const POSContent = () => {
       </Dialog>
 
       {/* Checkout modal */}
-      <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
+      <Dialog open={showCheckout} onOpenChange={(v) => { setShowCheckout(v); if (!v) setTimeout(() => { document.body.style.pointerEvents = ''; }, 250); }}>
         <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="rounded-3xl max-w-md max-h-[92dvh] overflow-y-auto bg-ink-900 border-white/5" data-testid="checkout-modal">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">{t('checkout.title')} {t('pos.title').toLowerCase()}</DialogTitle>
