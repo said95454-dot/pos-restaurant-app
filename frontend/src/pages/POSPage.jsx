@@ -76,6 +76,7 @@ const POSContent = () => {
   const [submitting, setSubmitting] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [lastOrder, setLastOrder] = useState(null);
+  const [lastSaleHidden, setLastSaleHidden] = useState(false);
   // Auto-print opens the iOS print sheet (slow) — off by default on phones
   const [autoPrint, setAutoPrint] = useState(() => {
     const saved = localStorage.getItem('auto_print_v2');
@@ -346,12 +347,10 @@ const POSContent = () => {
     // Optimistic checkout: the screen resets instantly, the sale is saved in the background
     const snapshot = { cart, customer, amountReceived, table: activeTable };
     const draftOrder = { ...orderPayload, id: `local-${Date.now()}`, created_at: new Date().toISOString() };
-    toast.success(t('checkout.sale_registered', { total: formatMoney(total) }), autoPrint ? undefined : {
-      duration: 8000,
-      action: { label: t('checkout.print_ticket'), onClick: () => printOrder(100) },
-    });
+    toast.success(t('checkout.sale_registered', { total: formatMoney(total) }));
     playCheckout();
     setLastOrder(draftOrder);
+    setLastSaleHidden(false);
     sendRealtime({ type: 'order.created', data: {
       id: draftOrder.id,
       customer_name: draftOrder.customer_name,
@@ -474,19 +473,6 @@ const POSContent = () => {
                   data-testid="pos-search-input"
                 />
               </div>
-              {lastOrder && (
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={handleManualPrint}
-                  className="h-11 w-11 rounded-full bg-amber/15 border border-amber/30 text-amber hover:bg-amber/25 flex items-center justify-center flex-shrink-0"
-                  title="Reimprimir último ticket"
-                  data-testid="reprint-last-button"
-                >
-                  <Printer className="h-5 w-5" />
-                </motion.button>
-              )}
             </div>
           </div>
 
@@ -522,6 +508,9 @@ const POSContent = () => {
 
         {/* Products grid */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-32 lg:pb-6">
+          {lastOrder && !lastSaleHidden && (
+            <LastSaleBar order={lastOrder} onPrint={handleManualPrint} onClose={() => setLastSaleHidden(true)} />
+          )}
           {loading ? (
             <SkeletonGrid />
           ) : filtered.length === 0 ? (
@@ -875,6 +864,26 @@ const EmptyState = ({ empty }) => (
     </p>
   </div>
 );
+
+const LastSaleBar = ({ order, onPrint, onClose }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="mb-4 flex items-center gap-3 p-3 rounded-2xl bg-amber/10 border border-amber/40" data-testid="last-sale-bar">
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-amber">{t('checkout.last_sale')}</p>
+        <p className="font-heading font-black text-foreground truncate" data-testid="last-sale-summary">
+          {formatMoney(order.total)} · {order.customer_name}
+        </p>
+      </div>
+      <button type="button" onClick={onPrint} className="h-12 px-4 rounded-2xl bg-amber text-ink-950 font-bold flex items-center gap-2 flex-shrink-0" data-testid="last-sale-print-button">
+        <Printer className="h-5 w-5" /> {t('checkout.print_ticket')}
+      </button>
+      <button type="button" onClick={onClose} className="h-10 w-10 rounded-xl bg-white/5 border border-white/10 text-foreground/60 flex items-center justify-center flex-shrink-0" data-testid="last-sale-close-button" aria-label={t('common.close')}>
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+};
 
 const CartContent = ({ cart, updateQty, removeItem, clearCart, total, taxInfo, onCheckout, cashier }) => {
   const { t } = useTranslation();

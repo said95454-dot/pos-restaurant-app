@@ -95,6 +95,7 @@
     "confirm": "Confirmar venta",
     "sale_registered": "Venta registrada: {{total}}",
     "print_ticket": "Imprimir ticket",
+    "last_sale": "Última venta",
     "sale_offline": "Venta guardada offline ({{total}})"
   },
   "tables": {

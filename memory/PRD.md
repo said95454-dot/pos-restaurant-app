@@ -267,3 +267,5 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 - With auto-print OFF, success toast now has "Imprimir ticket" action (8s). Reprint icon next to search still exists.
 - iPhone perf pass (Mesas/Cocina/Caja): on (hover:none)+(max-width:767px) all backdrop-filter removed (solid mirror panels) + ambient bg animations stopped (index.css end). Removed framer `layout`/popLayout from TableCard, KDS OrderCard, cart items. Global body pointer-events safety net (App.js MutationObserver). Table edit/delete buttons visible on touch. SW cache bumped to pos-shell-v12.
 - Note: screenshot tests each register a new device; clear demo devices in `devices` collection when limit hit.
+- Auto lite mode: first run per device (no saved choice) measures fps for 1.5s after 3s; <45fps → lite ON (utils/liteMode.js autoDetectLiteMode). Manual toggle in Settings overrides.
+- POS LastSaleBar: persistent "Última venta · total · cliente" with big "Imprimir ticket" + close X; reappears on each new sale. Old small reprint icon & toast action removed.

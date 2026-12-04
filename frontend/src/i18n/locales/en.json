@@ -95,6 +95,7 @@
     "confirm": "Confirm sale",
     "sale_registered": "Sale registered: {{total}}",
     "print_ticket": "Print receipt",
+    "last_sale": "Last sale",
     "sale_offline": "Sale saved offline ({{total}})"
   },
   "tables": {
