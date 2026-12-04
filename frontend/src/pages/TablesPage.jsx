@@ -68,11 +68,9 @@ const TableCard = ({ table, onOpen, onClose, onMove, onReserve, onUnreserve, onE
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.95 }}
+      initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
-      whileHover={{ y: -2 }}
-      transition={{ type: 'spring', stiffness: 240, damping: 20 }}
+      transition={{ duration: 0.18 }}
       className={`glass rounded-3xl p-5 border ${meta.colorClass} relative overflow-hidden group cursor-pointer`}
       data-testid={`table-card-${table.id}`}
       onClick={() => {
@@ -80,7 +78,7 @@ const TableCard = ({ table, onOpen, onClose, onMove, onReserve, onUnreserve, onE
         else if (table.status === 'occupied' || table.status === 'billed') onOpen(table); // continue existing
       }}
     >
-      <div className="absolute top-3 right-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute top-3 right-3 flex items-center gap-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           onClick={() => onEdit(table)}
@@ -533,7 +531,7 @@ const TablesPage = () => {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" data-testid="tables-grid">
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence initial={false}>
             {tables.map(tbl => (
               <TableCard
                 key={tbl.id}

@@ -98,11 +98,10 @@ const OrderCard = ({ order, onAdvance, onRegress, index }) => {
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 8, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 22, delay: index * 0.03 }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+      transition={{ duration: 0.2, delay: Math.min(index, 5) * 0.03 }}
       className={`glass rounded-3xl p-5 border ${isVeryStale ? 'border-destructive/60 shadow-[0_0_30px_rgba(255,72,72,0.25)]' : isStale ? 'border-amber/50' : 'border-white/10'}`}
       data-testid={`kds-card-${order.id}`}
     >
@@ -193,7 +192,7 @@ const Column = ({ title, status, orders, onAdvance, onRegress, colorKey }) => {
             {t('kds.no_orders')}
           </div>
         ) : (
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence initial={false}>
             {orders.map((o, i) => (
               <OrderCard key={o.id} order={o} index={i} onAdvance={onAdvance} onRegress={onRegress} />
             ))}

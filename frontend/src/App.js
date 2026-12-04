@@ -95,6 +95,20 @@ function App() {
     const t = setTimeout(() => setBootSplash(false), 1400);
     return () => clearTimeout(t);
   }, []);
+  // Safety net: a window closed mid-navigation can leave the whole page untappable
+  useEffect(() => {
+    const unlock = () => {
+      if (document.body.style.pointerEvents !== 'none') return;
+      setTimeout(() => {
+        if (!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) {
+          document.body.style.pointerEvents = '';
+        }
+      }, 400);
+    };
+    const mo = new MutationObserver(unlock);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+    return () => mo.disconnect();
+  }, []);
 
   return (
     <div className="App">

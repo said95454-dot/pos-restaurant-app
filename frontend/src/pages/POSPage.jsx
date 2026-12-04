@@ -911,11 +911,10 @@ const CartContent = ({ cart, updateQty, removeItem, clearCart, total, taxInfo, o
           cart.map((it, idx) => (
             <motion.div
               key={`${it.product.id}-${(it.selected_options || []).join(',')}`}
-              layout
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
-              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ duration: 0.15 }}
               className="bg-white/5 border border-white/5 rounded-2xl p-3"
               data-testid={`cart-item-${idx}`}
             >

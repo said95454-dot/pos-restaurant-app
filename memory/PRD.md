@@ -265,3 +265,5 @@ Decisión (Feb 2026): NO integrar pagos con tarjeta mientras la app siga siendo 
 ## 2026-12 iPhone fixes
 - Cart drawer → Cobrar froze Safari (two Radix dialogs swapping same tick, body pointer-events stuck). Fixed: checkout opens 220ms after drawer closes + pointer-events cleanup.
 - With auto-print OFF, success toast now has "Imprimir ticket" action (8s). Reprint icon next to search still exists.
+- iPhone perf pass (Mesas/Cocina/Caja): on (hover:none)+(max-width:767px) all backdrop-filter removed (solid mirror panels) + ambient bg animations stopped (index.css end). Removed framer `layout`/popLayout from TableCard, KDS OrderCard, cart items. Global body pointer-events safety net (App.js MutationObserver). Table edit/delete buttons visible on touch. SW cache bumped to pos-shell-v12.
+- Note: screenshot tests each register a new device; clear demo devices in `devices` collection when limit hit.
