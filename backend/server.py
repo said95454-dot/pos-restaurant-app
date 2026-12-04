@@ -11,6 +11,8 @@ from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr, validator
 from typing import List, Optional, Dict, Any
 import uuid
+import hmac
+import hashlib
 import re
 import secrets
 from datetime import datetime, date, timedelta, timezone
@@ -32,6 +34,15 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # JWT Configuration
 JWT_SECRET = os.environ.get('JWT_SECRET', 'tu-secreto-super-seguro-cambiar-en-produccion')
+
+PIN_PREFIX = "h1$"
+
+def hash_pin(restaurant_id: str, pin: str) -> str:
+    """Deterministic keyed hash so PINs are never stored in plain text but stay fast to look up."""
+    if pin.startswith(PIN_PREFIX):
+        return pin
+    digest = hmac.new(JWT_SECRET.encode(), f"{restaurant_id}:{pin}".encode(), hashlib.sha256).hexdigest()
+    return PIN_PREFIX + digest
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_DAYS = 7
 
@@ -1123,7 +1134,7 @@ async def create_cashier(cashier: CashierCreate, restaurant: dict = Depends(get_
     
     new_cashier = Cashier(
         name=cashier.name,
-        pin=cashier.pin if cashier.pin else None,
+        pin=hash_pin(restaurant_id, cashier.pin) if cashier.pin else None,
         password_hash=pwd_context.hash(cashier.password) if cashier.password else None,
         default_tip_percent=cashier.default_tip_percent
     )
@@ -1145,7 +1156,7 @@ async def update_cashier(cashier_id: str, update: CashierUpdate, restaurant: dic
     if update.name is not None:
         update_data["name"] = update.name
     if update.pin is not None:
-        update_data["pin"] = update.pin
+        update_data["pin"] = hash_pin(restaurant_id, update.pin) if update.pin else None
     if update.password is not None:
         update_data["password_hash"] = pwd_context.hash(update.password)
     if update.active is not None:
@@ -1176,7 +1187,7 @@ async def cashier_login(login: CashierLogin, restaurant: dict = Depends(get_curr
     
     # Buscar por PIN en este restaurante
     if login.pin:
-        cashier = await db.cashiers.find_one({"pin": login.pin, "active": True, "restaurant_id": restaurant_id})
+        cashier = await db.cashiers.find_one({"pin": hash_pin(restaurant_id, login.pin), "active": True, "restaurant_id": restaurant_id})
         if cashier:
             return {"success": True, "cashier_id": cashier["id"], "name": cashier["name"]}
     
@@ -1569,6 +1580,12 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+@app.on_event("startup")
+async def migrate_plain_pins():
+    # One-time: hash any cashier PIN still stored in plain text
+    async for c in db.cashiers.find({"pin": {"$nin": [None, ""], "$not": {"$regex": "^h1\\$"}}}, {"_id": 0, "id": 1, "pin": 1, "restaurant_id": 1}):
+        await db.cashiers.update_one({"id": c["id"]}, {"$set": {"pin": hash_pin(c["restaurant_id"], c["pin"])}})
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

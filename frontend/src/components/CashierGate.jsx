@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cashiersApi } from '@/utils/api';
+import { loadPosData } from '@/utils/posCache';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,21 +33,23 @@ const CashierGate = ({ children }) => {
     } catch { toast.error(t('common.error')); }
     finally { setLoading(false); }
   };
-  useEffect(() => { if (!cashier) load(); }, [cashier]);
+  // Warm up products/business while the cashier types the PIN → POS opens instantly
+  useEffect(() => { if (!cashier) { load(); loadPosData().catch(() => {}); } }, [cashier]);
 
   if (cashier) return children;
 
-  const handleLogin = async () => {
+  const handleLogin = async (pinOverride) => {
+    if (submitting) return;
     setSubmitting(true);
     try {
-      const payload = mode === 'pin' ? { pin } : { password, cashier_id: selected.id };
+      const payload = mode === 'pin' ? { pin: pinOverride || pin } : { password, cashier_id: selected.id };
       const r = await cashiersApi.login(payload);
       // Look up extra props (default_tip_percent) from the list we already fetched
       const full = cashiers.find(c => c.id === r.cashier_id);
       setActiveCashier({ id: r.cashier_id, name: r.name, default_tip_percent: full?.default_tip_percent ?? null });
       toast.success(t('cashier.hello', { name: r.name }));
       setSelected(null); setPin(''); setPassword('');
-    } catch (e) { toast.error(e.response?.data?.detail || t('common.error')); }
+    } catch (e) { toast.error(e.response?.data?.detail || t('common.error')); setPin(''); }
     finally { setSubmitting(false); }
   };
 
@@ -59,8 +62,6 @@ const CashierGate = ({ children }) => {
       >
         <div className="text-center mb-6">
           <motion.div
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             className="inline-flex items-center justify-center h-20 w-20 rounded-3xl mb-4 relative"
           >
             <div className="absolute inset-0 rounded-3xl conic-border" />
@@ -147,8 +148,12 @@ const CashierGate = ({ children }) => {
                     autoFocus
                     maxLength={4} inputMode="numeric"
                     value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                    onKeyDown={(e) => e.key === 'Enter' && pin.length === 4 && handleLogin()}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+                      setPin(v);
+                      if (v.length === 4) handleLogin(v); // auto-enter on 4th digit
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && pin.length === 4 && handleLogin(pin)}
                     placeholder="0000"
                     className="h-16 rounded-2xl bg-ink-800 border-white/10 focus:border-primary-500 text-center text-3xl tracking-[0.5em] font-mono font-bold text-foreground"
                     data-testid="gate-pin-input"
@@ -166,7 +171,7 @@ const CashierGate = ({ children }) => {
                   />
                 )}
                 <Button
-                  onClick={handleLogin}
+                  onClick={() => handleLogin()}
                   className="w-full h-14 rounded-2xl bg-primary-500 hover:bg-primary-400 text-ink-950 font-black shadow-neon-cyan"
                   disabled={submitting || (mode === 'pin' ? pin.length !== 4 : !password)}
                   data-testid="gate-submit-btn"

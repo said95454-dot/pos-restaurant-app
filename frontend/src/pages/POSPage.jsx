@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { computeTax } from '@/utils/tax';
 import { detectDeviceType } from '@/utils/device';
+import { getPosCache, loadPosData } from '@/utils/posCache';
 import { productsApi, ordersApi, businessApi, tablesApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -60,9 +61,9 @@ const POSContent = () => {
   const tableIdParam = searchParams.get('table');
   const checkoutParam = searchParams.get('checkout') === '1';
   const [activeTable, setActiveTable] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [business, setBusiness] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() => getPosCache()?.products || []);
+  const [business, setBusiness] = useState(() => getPosCache()?.business || null);
+  const [loading, setLoading] = useState(() => !getPosCache());
   const [activeCategory, setActiveCategory] = useState('comida');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
@@ -119,10 +120,10 @@ const POSContent = () => {
 
   const loadProducts = async () => {
     try {
-      const [p, b] = await Promise.all([productsApi.list(), businessApi.get()]);
+      const { products: p, business: b } = await loadPosData();
       setProducts(p);
       setBusiness(b);
-    } catch { toast.error(t('common.error')); }
+    } catch { if (!getPosCache()) toast.error(t('common.error')); }
     finally { setLoading(false); }
   };
   useEffect(() => { loadProducts(); }, []);
