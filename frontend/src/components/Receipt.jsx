@@ -126,8 +126,8 @@ Receipt.displayName = 'Receipt';
 
 /** Trigger printing of an order. Uses native window.print() so it works with
  * AirPrint, Bluetooth, USB, network and thermal printers via the OS dialog. */
-export const printOrder = () => {
-  setTimeout(() => window.print(), 80);
+export const printOrder = (delay = 80) => {
+  setTimeout(() => window.print(), delay);
 };
 
 export default Receipt;

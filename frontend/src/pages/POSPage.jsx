@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { computeTax } from '@/utils/tax';
+import { detectDeviceType } from '@/utils/device';
 import { productsApi, ordersApi, businessApi, tablesApi } from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -74,7 +75,11 @@ const POSContent = () => {
   const [submitting, setSubmitting] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [lastOrder, setLastOrder] = useState(null);
-  const [autoPrint, setAutoPrint] = useState(() => localStorage.getItem('auto_print') !== 'false');
+  // Auto-print opens the iOS print sheet (slow) — off by default on phones
+  const [autoPrint, setAutoPrint] = useState(() => {
+    const saved = localStorage.getItem('auto_print_v2');
+    return saved !== null ? saved === 'true' : !['iphone', 'phone'].includes(detectDeviceType());
+  });
   // Tip handling — percent-driven by default, custom $ allowed
   const [tipMode, setTipMode] = useState('percent'); // 'percent' | 'custom'
   const [tipPercent, setTipPercent] = useState(0);
@@ -174,7 +179,7 @@ const POSContent = () => {
     return () => offs.forEach(fn => fn && fn());
   }, []);
 
-  useEffect(() => { localStorage.setItem('auto_print', String(autoPrint)); }, [autoPrint]);
+  useEffect(() => { localStorage.setItem('auto_print_v2', String(autoPrint)); }, [autoPrint]);
 
   // Initialize default tip % when checkout opens (cashier > global)
   useEffect(() => {
@@ -359,7 +364,8 @@ const POSContent = () => {
         cashier_name: orderForReceipt.cashier_name,
       }});
       setCart([]); setCustomer(''); setAmountReceived(''); setShowCheckout(false); setShowCart(false);
-      if (autoPrint) printOrder();
+      // let the modal close and the screen repaint before the OS print sheet appears
+      if (autoPrint) printOrder(450);
       // Auto-close the table after successful checkout — sends it back to /tables free
       if (activeTable?.id && !orderForReceipt.offline) {
         tablesApi.close(activeTable.id).catch(() => {});
