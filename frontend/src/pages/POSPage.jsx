@@ -342,76 +342,56 @@ const POSContent = () => {
       table_number: activeTable?.number || null,
     };
 
-    const finishLocal = (orderForReceipt, message) => {
-      toast.success(message);
-      playCheckout();
-      setLastOrder(orderForReceipt);
-      // Broadcast the final order to the Customer Display so it shows "Change Due"
-      // For online orders, the backend also emits order.created — this is redundant but harmless.
-      // For offline orders, this is the only way the display learns about the sale.
-      sendRealtime({ type: 'order.created', data: {
-        id: orderForReceipt.id,
-        customer_name: orderForReceipt.customer_name,
-        subtotal: orderForReceipt.subtotal,
-        tip: orderForReceipt.tip,
-        tax: orderForReceipt.tax,
-        tax_mode: orderForReceipt.tax_mode,
-        tax_label: orderForReceipt.tax_label,
-        total: orderForReceipt.total,
-        payment_method: orderForReceipt.payment_method,
-        amount_received: orderForReceipt.amount_received,
-        change: orderForReceipt.change,
-        cashier_name: orderForReceipt.cashier_name,
-      }});
-      setCart([]); setCustomer(''); setAmountReceived(''); setShowCheckout(false); setShowCart(false);
-      // let the modal close and the screen repaint before the OS print sheet appears
-      if (autoPrint) printOrder(450);
-      // Auto-close the table after successful checkout — sends it back to /tables free
-      if (activeTable?.id && !orderForReceipt.offline) {
-        tablesApi.close(activeTable.id).catch(() => {});
-        setActiveTable(null);
-        setTimeout(() => navigate('/tables'), 1200);
-      }
+    // Optimistic checkout: the screen resets instantly, the sale is saved in the background
+    const snapshot = { cart, customer, amountReceived, table: activeTable };
+    const draftOrder = { ...orderPayload, id: `local-${Date.now()}`, created_at: new Date().toISOString() };
+    toast.success(t('checkout.sale_registered', { total: formatMoney(total) }));
+    playCheckout();
+    setLastOrder(draftOrder);
+    sendRealtime({ type: 'order.created', data: {
+      id: draftOrder.id,
+      customer_name: draftOrder.customer_name,
+      subtotal: draftOrder.subtotal,
+      tip: draftOrder.tip,
+      tax: draftOrder.tax,
+      tax_mode: draftOrder.tax_mode,
+      tax_label: draftOrder.tax_label,
+      total: draftOrder.total,
+      payment_method: draftOrder.payment_method,
+      amount_received: draftOrder.amount_received,
+      change: draftOrder.change,
+      cashier_name: draftOrder.cashier_name,
+    }});
+    setCart([]); setCustomer(''); setAmountReceived(''); setShowCheckout(false); setShowCart(false);
+    setSubmitting(false);
+    // let the modal close and the screen repaint before the OS print sheet appears
+    if (autoPrint) printOrder(450);
+    if (snapshot.table?.id) setActiveTable(null);
+
+    const queueOffline = async () => {
+      await enqueueOrder(orderPayload, localStorage.getItem('token'));
+      window.dispatchEvent(new Event('pos-queue-updated'));
+      toast.info(t('checkout.sale_offline', { total: formatMoney(total) }), { id: `queued-${draftOrder.id}` });
     };
 
     try {
-      if (!navigator.onLine) {
-        const queued = await enqueueOrder(orderPayload, localStorage.getItem('token'));
-        window.dispatchEvent(new Event('pos-queue-updated'));
-        const offlineOrder = {
-          ...orderPayload,
-          id: queued.localId,
-          status: 'pending-sync',
-          created_at: queued.createdAt,
-          offline: true,
-        };
-        finishLocal(offlineOrder, t('checkout.sale_offline', { total: formatMoney(total) }));
-      } else {
-        const order = await ordersApi.create(orderPayload);
-        finishLocal(order, t('checkout.sale_registered', { total: formatMoney(total) }));
+      if (!navigator.onLine) { await queueOffline(); return; }
+      const order = await ordersApi.create(orderPayload);
+      setLastOrder(prev => (prev?.id === draftOrder.id ? order : prev));
+      if (snapshot.table?.id) {
+        tablesApi.close(snapshot.table.id).catch(() => {});
+        setTimeout(() => navigate('/tables'), 600);
       }
     } catch (e) {
-      // Network error after passing the online check → queue locally
-      const isNetwork = !e.response;
-      if (isNetwork) {
-        try {
-          const queued = await enqueueOrder(orderPayload, localStorage.getItem('token'));
-          window.dispatchEvent(new Event('pos-queue-updated'));
-          const offlineOrder = {
-            ...orderPayload,
-            id: queued.localId,
-            status: 'pending-sync',
-            created_at: queued.createdAt,
-            offline: true,
-          };
-          finishLocal(offlineOrder, t('checkout.sale_offline', { total: formatMoney(total) }));
-        } catch (qe) {
-          toast.error('No se pudo registrar ni encolar la venta');
-        }
+      if (!e.response) {
+        try { await queueOffline(); } catch { toast.error('No se pudo registrar ni encolar la venta'); }
       } else {
-        toast.error(e.response?.data?.detail || 'Error al registrar la venta');
+        // Server rejected the sale → put the cart back so nothing is lost
+        toast.error(e.response?.data?.detail || 'Error al registrar la venta — revisa y cobra de nuevo');
+        setCart(snapshot.cart); setCustomer(snapshot.customer); setAmountReceived(snapshot.amountReceived);
+        if (snapshot.table) setActiveTable(snapshot.table);
       }
-    } finally { setSubmitting(false); }
+    }
   };
 
   const handleManualPrint = () => {
